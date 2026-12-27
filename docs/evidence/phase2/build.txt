@@ -17,3 +17,10 @@ raw bytes  59522
 gzip -9 bytes  19717
 imports []
 exports memory, __wasm_call_ctors, blood_alloc, blood_free, __blood_last_trap_ptr, bl_abi, bl_accepted, bl_best, bl_best_len, bl_bubble, bl_check, bl_init, bl_print, bl_state_size, bl_step, bl_stopped, bl_tried
+
+Superseded note (added later, raw output above left unchanged): this is the
+phase 2 build, before the base64 and printer fixes. The shipped module rebuilt
+with the same command is web/wasm/bloodline-5a314a66.wasm: 60,389 raw,
+20,243 gzip (zlib level 9), sha256
+5a314a66068a1e66b4a608624b8f509f1363726ffda8b6676a4a3c6b5cc56d16.
+See docs/evidence/phase8/size.txt.

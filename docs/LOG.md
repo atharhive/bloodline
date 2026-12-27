@@ -97,6 +97,11 @@ working step. Evidence files live in `docs/evidence/`.
   wasm32-unknown-unknown --emit cdylib -o web/wasm/bloodline.wasm`. 59,522 bytes
   raw, 19,717 bytes gzip -9, zero imports, sha256
   `bfcdd1484683a800c5766d9f2f3ef20f9829cd9a70d6d6be4299dcfc8297ad09`.
+  (Superseded: this was before the base64 and printer fixes. The shipped file,
+  rebuilt with the same command, is `web/wasm/bloodline-5a314a66.wasm`: 60,389
+  raw, 20,243 gzip at zlib level 9, sha256
+  `5a314a66068a1e66b4a608624b8f509f1363726ffda8b6676a4a3c6b5cc56d16`; see
+  `docs/evidence/phase8/size.txt`.)
 - Bridge check (`tests/wasm_bridge.mjs`): wasm and CLI produce the same
   champion for sort 10 seed 1 (`E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y`),
   same seed twice gives the same run, malformed and non-sorting creatures are
@@ -150,8 +155,9 @@ working step. Evidence files live in `docs/evidence/`.
   on legibility. Bead numerals were too small in the first pass, so the radius
   went to 9.6 px and numerals are baked into sprites at 500 weight.
 - Canvas 2D holds the frame budget with 16 threads and 120 ribs: 60 fps
-  desktop, 41 fps at 4x CPU slowdown after bead sprites and a cached background
-  (before that, 11 fps at 4x). No WebGL context is created.
+  desktop, 39 fps at 4x CPU slowdown in the recorded run (41 in an earlier run;
+  before the sprites and cached background it was 11 fps at 4x). No WebGL
+  context is created.
 - Gate: the owner pick among the three directions is still open. The app ships
   the plate direction; switching is one constant in `web/app.js`. Recorded in
   `docs/DESIGN.md`.
@@ -177,8 +183,9 @@ working step. Evidence files live in `docs/evidence/`.
   closing line; e2e checks snaps == 0.
 - 360 px phone viewport: no horizontal overflow, every visible control at least
   40 px tall, drawer fits (338 px). Screenshots: `docs/evidence/phase5/`.
-- Frame rate: 60 fps desktop, 41 fps at 4x CPU throttle (mid-range phone
-  stand-in, not a phone). `docs/evidence/phase5/fps.txt`.
+- Frame rate: 60 fps desktop, 39 fps at 4x CPU throttle in the recorded run
+  (41 in an earlier run; mid-range phone stand-in, not a phone).
+  `docs/evidence/phase5/fps.txt`.
 - Surprises: a fixed-position readout overlapped the control row at 800 px
   tall; it is now anchored above the controls. The drawer overflowed a 360 px
   scroll width until it was put inside an overflow-hidden wrapper.

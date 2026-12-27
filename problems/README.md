@@ -18,7 +18,7 @@ contribution safe (a creature is data, not code) and checkable.
    | `n` | Number of values. 2 to 16 for `sort`; odd 3 to 9 for `median`. |
    | `start` | `bubble`. The starting creature is bubble sort on `n` values. |
    | `score` | `steps`. Fewer compare-and-swap steps is a better creature. |
-   | `reference` | `{ "size": 19, "proven": true, "source": "https://..." }`. `size` must be the known best for that kind and `n`, with a source you read. `proven` is true only when the source says optimality is proven **and** the proof is listed in `docs/SCIENCE.md`; at launch that is sort 6, sort 8, sort 10 and median 9. For any other size use `proven: false`. |
+   | `reference` | `{ "size": 19, "proven": true, "source": "https://..." }`. `size` must be the known best for that kind and `n`, with a source you read. `proven` is true only when the source says optimality is proven **and** the proof is accepted by the verifier; at launch that list is sort 6, sort 8, sort 10 and median 9, matching `docs/SCIENCE.md`. Size optimality is also proven for other small n (for example sort 12 is in `docs/SCIENCE.md` section 7), but the verifier only accepts the four listed until a later pull request adds a row to `docs/SCIENCE.md` and to the list in `scripts/verify_problem.mjs`. For anything else use `proven: false`. |
    | `tests.valid` | Base64url steps of a creature that passes. |
    | `tests.broken` | Base64url steps of a creature that fails (structure valid, does not sort). |
 3. Write `README.md`: what the problem is, why it is interesting, the starting

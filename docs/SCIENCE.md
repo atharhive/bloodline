@@ -48,6 +48,30 @@ small n and cites the same optimality paper. The optimality result itself is:
   2016, DOI 10.1016/j.jcss.2015.11.014.
   <https://ieeexplore.ieee.org/document/6984472> and
   <https://dl.acm.org/doi/10.1016/j.jcss.2015.11.014>
+- [Harder20] T. Harder, "An Answer to the Bose-Nelson Sorting Problem for 11
+  and 12 Channels", arXiv:2012.04400, 2020.
+  <https://arxiv.org/abs/2012.04400>. Proves that 11 channels need at least 35
+  and 12 channels at least 39 comparators, with a certificate checked in
+  Isabelle/HOL.
+
+### Engine target sizes
+
+The engine stops a run when a creature reaches the size in `target_for` in
+`blood/engine.blood`. Those values are published sizes; their proof status:
+
+| kind | n | target | status | source |
+|---|---|---|---|---|
+| sort | 2, 3, 4, 5, 7 | 1, 3, 5, 9, 16 | proven minima (classical) | [TAOCPv3] |
+| sort | 6 | 12 | proven | [TAOCPv3] |
+| sort | 8, 9, 10 | 19, 25, 29 | proven | [CCFS16] |
+| sort | 11, 12 | 35, 39 | proven | [Harder20] |
+| sort | 13, 14, 15, 16 | 45, 51, 56, 60 | best known, not proven (13 has bounds 43...45) | Source A list |
+| median | 3, 5, 7 | 3, 7, 13 | published best known | Source A median list |
+| median | 9 | 19 | proven | [Smith96] |
+
+Size optimality is proven for n <= 12 (classical for the smallest n,
+[CCFS16] for 9 and 10, [Harder20] for 11 and 12). The engine targets for n >= 13
+and the median targets below 9 are best known values, not proven minima.
 
 The 16-input list row carries the bounds 55...60, so 56 to 59 are unresolved:
 a 59-step (or shorter) creature would be a new best known result. We do not
@@ -125,7 +149,7 @@ Measured 2026-12-27 on a small two-core cloud machine, JavaScript/C prototype:
 | Sort 6 | 15 | 12, proven | 12 in 10 of 10 runs | under 13 ms (JS) |
 | Sort 8 | 28 | 19, proven | 19 in 10 of 10 runs | 1 to 13 ms (JS) |
 | Sort 10 | 45 | 29, proven | 29 in 3 of 3 runs | 0.25 to 0.38 s (JS) |
-| Sort 12 | 66 | 39, proven | 39 in 1 of 1 run | about 0.1 s (C) |
+| Sort 12 | 66 | 39, proven [Harder20] | 39 in 1 of 1 run | about 0.1 s (C) |
 | Sort 16 | 120 | 60, not proven | 61 and 62 in two runs | 90 s each (C) |
 | Median of 9 | 36 | 19, proven | 19 in 3 of 3 runs | under 0.1 s (C) |
 

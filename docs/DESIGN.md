@@ -16,8 +16,9 @@ Three directions were drawn, each at 45 ribs (bubble sort on 10 values) and at
   *Kunstformen der Natur*, 1904, radiolarian and siphonophore plates).
 - Canvas 2D against WebGL for 16 threads, 120 ribs and 16 moving beads: Canvas 2D
   was kept because it holds the frame budget on its own. Measured in Chromium on
-  the 2-core build machine at 1280x800: 60 fps settled on desktop, 41 fps with
-  CDP CPU throttling at 4x (`docs/evidence/phase5/fps.txt`). Bead glow, bell and
+  the 2-core build machine at 1280x800: 60 fps settled on desktop, 39 fps with
+  CDP CPU throttling at 4x in the recorded run, 41 in an earlier run
+  (`docs/evidence/phase5/fps.txt`). Bead glow, bell and
   numeral are baked into sprites and the background into one cached image; no
   per-frame radial gradients. No WebGL context is created, so there is no shader
   or context-loss code to maintain.
