@@ -1,3 +1,3 @@
 2026-12-27, Chromium headless via Playwright, 1280x800.
 Network.emulateNetworkConditions: 150 ms latency, 1.6 Mbps down, 750 kbps up (slow 4G); CPU throttled 4x.
-Time from goto to the first drawn 45-rib creature: 1574 ms.
+Time from goto to the first drawn 45-rib creature: 1760 ms.
