@@ -1,0 +1,4 @@
+2026-12-27: node check_net8.mjs (19-step network for 8 inputs copied from Bert Dobbelaere's list, layer by layer)
+steps 19
+passes true
+every single-step removal fails true
