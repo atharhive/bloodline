@@ -41,6 +41,7 @@ const watch = (page) => {
   await skipOpening(page);
   await page.click('[data-problem="sort16"]');
   await waitMode(page, 'live', 10000);
+  await page.waitForFunction(() => window.__bloodline && window.__bloodline.n === 16 && window.__bloodline.target === 60, null, { timeout: 10000 });
   let s = await state(page);
   ok(s.n === 16 && s.ribs <= 120 && s.ribs >= 100 && s.target === 60, `sort 16 starts live near 120 ribs with target 60 (${s.ribs}/${s.target})`);
   ok(!(await page.isHidden('#stop')), 'Stop button is visible during sort 16');
@@ -193,6 +194,7 @@ const watch = (page) => {
   await skipOpening(page);
   await page.click('[data-problem="sort16"]');
   await waitMode(page, 'live', 10000);
+  await page.waitForFunction(() => window.__bloodline && window.__bloodline.n === 16 && window.__bloodline.target === 60, null, { timeout: 10000 }).catch(() => {});
   const ribsBefore = (await state(page)).ribs;
   await page.evaluate(() => window.__bl.client.worker.terminate());
   await page.waitForSelector('#restart-bar:not([hidden])', { timeout: 6000 });
