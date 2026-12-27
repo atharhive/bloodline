@@ -12,7 +12,7 @@ Written in Blood.
 A creature is a sorting network: a fixed list of compare-and-swap steps. Fewer
 steps is a better creature. Bubble sort for 10 values is 45 steps, drawn as 45
 ribs. Evolution mutates the step list, checks every mutant against all 1,024
-binary inputs (the zero-one principle makes that a real proof for every input),
+binary inputs (the zero-one principle turns that check into a check of every possible input),
 and keeps anything correct that is no longer than its parent. It reaches the
 proven 29-step minimum for 10 values in front of you, played back over about 20
 seconds because the real run takes about 1 second.

@@ -35,7 +35,7 @@ Source A: Bert Dobbelaere, "List of sorting networks", small list (n <= 32):
 | 6 | 12 | 5 | optimal, from [TAOCPv3] | list row "6 (12, 5)" |
 | 8 | 19 | 6 | optimal size proven in [CCFS16] | list row "8 (19, 6)" |
 | 10 | 29 | 7 | optimal size proven in [CCFS16] | list row "10 (29, 8) (31, 7)" |
-| 16 | 60 | 10 | best known; size bounds 55...60 | row "16 (60, 10) (61, 9) 55...60" |
+| 16 | 60 | 9 | best known size; size bounds 55...60; a 61-step, depth-9 network is also published | row "16 (60, 10) (61, 9) 55...60" |
 
 Source B (independent): Wikipedia "Sorting network" gives the same minima for
 small n and cites the same optimality paper. The optimality result itself is:

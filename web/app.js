@@ -799,7 +799,7 @@ $("post-text").addEventListener("click", async () => {
   const link = $("share-link").value;
   const text = S.problem === 0 && S.n === 16
     ? `I gave bubble sort a body and let it evolve in the browser. Now ${S.steps.length} steps for 16 values. The best anyone has published is 60. Can yours get there? Written in Blood. ${link}`
-    : `I gave bubble sort a body and let it evolve in the browser. 45 steps became 29, the proven minimum. Written in Blood. The best anyone has found for 16 values is 60. Can yours get there? ${link}`;
+    : `I gave bubble sort a body and let it evolve in the browser. 45 steps became 29, the proven minimum. Written in Blood. The best published result for 16 values is 60. Can yours get there? ${link}`;
   try { await navigator.clipboard.writeText(text); toast("Post text copied."); } catch (e) { toast("Could not copy; select the link above."); }
 });
 $("save-image").addEventListener("click", () => exportImage());
