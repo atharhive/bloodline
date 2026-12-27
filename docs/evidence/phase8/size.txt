@@ -1,0 +1,17 @@
+index.html                                     7838 raw    2836 gzip
+style.css                                     12515 raw    3185 gzip
+app.js                                        54738 raw   15224 gzip
+creature.js                                   14607 raw    4806 gzip
+engine.js                                      5689 raw    1948 gzip
+shares.js                                      2921 raw    1109 gzip
+recorded.js                                     312 raw     260 gzip
+worker.js                                      5563 raw    1693 gzip
+wasm/bloodline-5a314a66.wasm                  60389 raw   20243 gzip
+fonts/instrument-serif-latin.woff2            21032 raw   21054 gzip
+fonts/ibm-plex-mono-400-latin.woff2           14648 raw   14671 gzip
+fonts/ibm-plex-mono-500-latin.woff2           14904 raw   14927 gzip
+favicon.svg                                     283 raw     221 gzip
+----------------------------------------------------------------------
+first load total: 102177 bytes gzip (99.8 KB), limit 300 KB
+og.jpg (crawlers only, not part of first load): 60903 bytes
+BUDGET OK
