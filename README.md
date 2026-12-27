@@ -100,7 +100,7 @@ Measured on the pinned compiler and the 2-core build machine:
 
 | Check | Result |
 |---|---|
-| wasm module | 60,389 bytes raw, 20,015 bytes gzip -9, zero imports, reproducible sha256 |
+| wasm module | 60,389 bytes raw, about 20 KB gzip -9 (20,015 bytes with GNU gzip, 20,243 with zlib level 9 as used by `check_budget.mjs`), zero imports, reproducible sha256 |
 | first load, everything | about 100 KB gzip (limit 300 KB), no external requests |
 | `blood test` | see `docs/evidence/phase2` (checker cross-test, known networks, seeds) |
 | sort 8, 10 seeds | reached 19 on 9 of 10 seeds within 5M mutants |

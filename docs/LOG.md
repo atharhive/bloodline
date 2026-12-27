@@ -264,6 +264,17 @@ working step. Evidence files live in `docs/evidence/`.
   was 260 (26 fps average during a dip, usually 550+); no page or console
   errors. Summary: `docs/evidence/phase8/soak.json`.
 
+- CI: the read-only pull request workflow went green on main (run
+  52134290626, success) after three test-only fixes for stale snapshot races
+  the CI runner found (PRs #8, #11, #12). Evidence: `docs/evidence/phase8/ci.md`.
+- Claims review: the separate reviewer pass failed twice on wording, not
+  numbers. Fixed: README said every number was sourced in SCIENCE.md while
+  measured figures live in LOG/evidence; the drawer paragraph hardcoded 10
+  values on other tabs; the page's own "every number on this page" line
+  overclaimed the same way; the two gzip tools differ by 228 bytes (20,015
+  GNU gzip vs 20,243 zlib level 9) and are now both named. See
+  `docs/evidence/phase8/claims-audit.md`.
+
 ### Phase 8 research addendum
 
 - Cloudflare Pages free plan limits, read from
