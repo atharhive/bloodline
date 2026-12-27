@@ -1,0 +1,4 @@
+2026-12-27, Chromium headless 161 on a 2-core cloud x86-64 machine, 1280x800, settled 29-rib creature.
+rAF-measured desktop fps: 60
+fps with CDP Emulation.setCPUThrottlingRate(4): 38
+The 4x figure is a stand-in for a mid-range phone, not a phone measurement.

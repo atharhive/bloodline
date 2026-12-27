@@ -1,9 +1,10 @@
-# phase 3 bridge evidence, 2026-12-27T15:22:00.133Z
-# page: web/bridge.html?expected=... driven in headless Chromium (Playwright), served by python3 -m http.server
+# phase 3 bridge evidence, 2026-12-27T15:40:08.234Z
+# page: web/bridge.html?expected=E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y, headless Chromium via Playwright
+# served by python3 -m http.server from web/, engine web/wasm/bloodline-5a314a66.wasm
 
-## full speed
+## full speed (idle build machine)
 engine: Blood 0.0.25, wasm 60389 bytes, state 224 bytes, abi 1, target 29, start 45
-sort 10 seed 1: 45 -> 29 in 2922232 mutants (72576 accepted), 2985 ms wall, 1053052 mutants/s, mem 1114112 bytes
+sort 10 seed 1: 45 -> 29 in 2922232 mutants (72576 accepted), 1528 ms wall, 2294618 mutants/s, mem 1114112 bytes
 champion steps: E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y
 champion equals the CLI creature for the same seed
 check champion code: 0 (0 = valid)
@@ -11,12 +12,12 @@ check damaged champion code: 2 (failing case 1)
 check fake 60-step creature code: 2
 check malformed steps code: 4294967295 (4294967295 expected)
 printed source bytes: 1580, has sort10 fn: true
-sort 8 seed 9: -> 19 in 787 mutants, 1053052 mutants/s, mem 1114112
+sort 8 seed 9: -> 19 in 787 mutants, 2294618 mutants/s, mem 1114112
 BRIDGE OK
 
 ## CDP Emulation.setCPUThrottlingRate(4), a stand-in for a mid-range phone
 engine: Blood 0.0.25, wasm 60389 bytes, state 224 bytes, abi 1, target 29, start 45
-sort 10 seed 1: 45 -> 29 in 2922232 mutants (72576 accepted), 3991 ms wall, 795841 mutants/s, mem 1114112 bytes
+sort 10 seed 1: 45 -> 29 in 2922232 mutants (72576 accepted), 1965 ms wall, 1563405 mutants/s, mem 1114112 bytes
 champion steps: E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y
 champion equals the CLI creature for the same seed
 check champion code: 0 (0 = valid)
@@ -24,5 +25,5 @@ check damaged champion code: 2 (failing case 1)
 check fake 60-step creature code: 2
 check malformed steps code: 4294967295 (4294967295 expected)
 printed source bytes: 1580, has sort10 fn: true
-sort 8 seed 9: -> 19 in 787 mutants, 795841 mutants/s, mem 1114112
+sort 8 seed 9: -> 19 in 787 mutants, 1563405 mutants/s, mem 1114112
 BRIDGE OK
