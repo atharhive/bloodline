@@ -142,7 +142,7 @@ self.onmessage = async (ev) => {
       return;
     }
     if (msg.cmd === "stats") {
-      post({ type: "stats", mps, tried: eng.tried(), bestLen: eng.bestLen(), mem: eng.memoryBytes() });
+      post({ type: "stats", id: msg.id, mps, tried: eng.tried(), bestLen: eng.bestLen(), mem: eng.memoryBytes() });
       return;
     }
     throw new Error("unknown command: " + msg.cmd);

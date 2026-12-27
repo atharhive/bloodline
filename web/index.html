@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bloodline: watch code evolve</title>
+<meta name="description" content="I gave bubble sort a body and let it evolve in your browser. 45 steps became 29, the proven minimum. Written in Blood.">
+<meta name="theme-color" content="#0E0A0B">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="Bloodline: watch code evolve">
+<meta property="og:description" content="I gave bubble sort a body and let it evolve in your browser. 45 steps became 29, the proven minimum. Written in Blood.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://atharhive.github.io/bloodline/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="brand-block">
+    <a class="brand" href="./" aria-label="Bloodline, reload">Bloodline</a>
+    <a class="brand-sub" href="https://github.com/atharhive/bloodline" target="_blank" rel="noopener">Written in Blood</a>
+  </div>
+  <nav class="problems" aria-label="Problem">
+    <button type="button" data-problem="sort10" class="on" aria-pressed="true">sort 10</button>
+    <button type="button" data-problem="sort16" aria-pressed="false">sort 16</button>
+    <button type="button" data-problem="median9" aria-pressed="false">median 9</button>
+  </nav>
+</header>
+
+<p id="line" class="line" aria-live="polite"></p>
+
+<main class="readout" aria-live="off">
+  <div class="count" id="count" aria-label="Compare steps">
+    <span id="from" class="from">45</span><span class="arrow" aria-hidden="true">→</span><span id="now" class="now">45</span>
+  </div>
+  <p class="meta">
+    <span id="mutants">0</span> mutants tried
+    <span class="sep">·</span>
+    <span id="cases">1,024 of 1,024 cases sorted</span>
+  </p>
+  <p id="speedline" class="engine-line"></p>
+  <p id="failing" class="failing" hidden></p>
+  <p id="stuck" class="stuck" hidden></p>
+</main>
+
+<footer class="controls" id="controls">
+  <button type="button" id="again">Evolve again</button>
+  <button type="button" id="break">Break it</button>
+  <button type="button" id="beat">Beat it</button>
+  <button type="button" id="share">Share</button>
+  <button type="button" id="stop" hidden>Stop</button>
+  <button type="button" id="drawer-open" aria-expanded="false" aria-controls="drawer">Blood code · family tree · how it works</button>
+</footer>
+
+<div id="editor" class="editor" hidden>
+  <div class="editor-row">
+    <label>from <select id="sel-i" aria-label="Lower thread"></select></label>
+    <label>to <select id="sel-j" aria-label="Higher thread"></select></label>
+    <button type="button" id="add-rib">Add rib</button>
+    <span class="editor-count"><span id="edit-count">0</span> ribs</span>
+    <button type="button" id="done-edit">Done</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Ribs: activate to remove one"></div>
+  <p class="editor-hint">Drag between two threads on the creature to add a rib. Tap or activate a rib chip to remove it.</p>
+</div>
+
+<div id="share-pop" class="popover" hidden>
+  <label class="pop-label" for="share-link">This link contains the creature. It never reaches a server.</label>
+  <div class="pop-row">
+    <input id="share-link" readonly aria-label="Share link">
+    <button type="button" id="copy-link">Copy link</button>
+  </div>
+  <div class="pop-row">
+    <button type="button" id="save-image">Save image</button>
+    <button type="button" id="save-clip" hidden>Save clip</button>
+    <button type="button" id="post-text">Copy post text</button>
+  </div>
+  <p id="share-note" class="pop-note"></p>
+</div>
+
+<div id="drawer-wrap" class="drawer-wrap">
+<aside id="drawer" class="drawer" aria-hidden="true" aria-label="Details">
+  <div class="drawer-top">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-code" aria-selected="true" aria-controls="panel-code" data-tab="code">Blood code</button>
+      <button type="button" role="tab" id="tab-tree" aria-selected="false" aria-controls="panel-tree" data-tab="tree">Family tree</button>
+      <button type="button" role="tab" id="tab-how" aria-selected="false" aria-controls="panel-how" data-tab="how">How it works</button>
+    </div>
+    <button type="button" id="drawer-close" class="close">Close</button>
+  </div>
+  <section id="panel-code" role="tabpanel" aria-labelledby="tab-code" class="panel"><pre id="code" tabindex="0">…</pre></section>
+  <section id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" class="panel" hidden>
+    <p id="tree-head" class="panel-note"></p>
+    <canvas id="tree-chart" width="640" height="140" aria-label="Step count over mutants tried"></canvas>
+    <ol id="tree-list" class="tree-list"></ol>
+  </section>
+  <section id="panel-how" role="tabpanel" aria-labelledby="tab-how" class="panel" hidden>
+    <p>Every rib is a compare-and-swap step on two of the threads. The creature is not a picture of a program; it is the program. Fewer steps is a better creature.</p>
+    <p>To check a creature on n values, the engine tries all 2^n inputs made of 0s and 1s, 64 at a time, one bit per case in a 64-bit word: 1,024 cases for 10 values, 65,536 for 16, 512 for median of 9. By the zero-one principle, a network that sorts every 0/1 input sorts every input of any values. That is why the badge can say every case was checked. It is an exhaustive test we run, not a formal proof by Blood.</p>
+    <p>A mutant is a copy of the current creature with 1 to 3 edits: remove, replace, move or insert a step. A mutant longer than its parent is rejected. Every correct mutant becomes the parent, even when its length is equal. A shorter one is recorded for the playback. The same seed always gives the same run.</p>
+    <p>Creatures are data: a list of bytes with a fixed maximum length and no loops. Nothing in a link is ever run as code, and every shared creature is checked again before it is shown as valid.</p>
+    <p>Every number on this page has a source in <a href="https://github.com/atharhive/bloodline/blob/main/docs/SCIENCE.md" target="_blank" rel="noopener">docs/SCIENCE.md</a>. Earlier work this stands on: Danny Hillis's co-evolving sorting networks (1990), the zero-one principle (Knuth, TAOCP vol. 3, 5.3.4), and Bert Dobbelaere's lists of best known networks.</p>
+    <p id="engine-line-how" class="engine-line"></p>
+    <p class="claims">Fewer compare steps, not faster than your language's sort. Rediscovered the proven minimum, not discovered a new algorithm. Every 0/1 case checked, not formally verified by Blood.</p>
+  </section>
+</aside>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="fallback" class="fallback" hidden>
+  <h2>This page needs WebAssembly</h2>
+  <p>Your browser blocked or does not support WebAssembly, so the Blood engine cannot run here.</p>
+  <p>The creature behind this text is a <b>recorded run, not live</b>: bubble sort on 10 values, 45 ribs became the proven 29-step minimum, and all 1,024 of 1,024 cases sorted when the run finished.</p>
+  <p>Try a current browser, or enable WebAssembly, to watch it evolve live.</p>
+</div>
+
+<div id="restart-bar" class="restart-bar" hidden>
+  <span id="restart-msg">The engine stopped responding.</span>
+  <button type="button" id="restart">Restart engine</button>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

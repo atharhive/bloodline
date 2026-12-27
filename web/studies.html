@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloodline creature studies</title>
+<style>
+  @font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif-latin.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/ibm-plex-mono-400-latin.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("fonts/ibm-plex-mono-500-latin.woff2") format("woff2"); font-display: block; }
+  html, body { margin: 0; height: 100%; background: #0E0A0B; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { drawCreature, BONE, RED, beadColor } from './creature.js';
+import { b64urlDecode } from './engine.js';
+
+const q = new URLSearchParams(location.search);
+const style = q.get('style') || 'plate';
+const ribsWanted = Number(q.get('ribs') || 45);
+// the 29-step champion from the engine (sort 10, seed 1)
+const CHAMPION = b64urlDecode('E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y');
+const BUBBLE = (() => { const a = []; for (let pass = 0; pass < 9; pass++) for (let i = 0; i < 9 - pass; i++) a.push((i << 4) | (i + 1)); return new Uint8Array(a); })();
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.floor(window.innerWidth); H = Math.floor(window.innerHeight);
+  canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+const SERIF = '"Instrument Serif", Georgia, serif';
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+function caption(x, y, text, alpha = 0.55, size = 12) {
+  ctx.fillStyle = BONE; ctx.globalAlpha = alpha;
+  ctx.font = `${size}px ${MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText(text, x, y);
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  resize();
+  ctx.fillStyle = "#0E0A0B"; ctx.fillRect(0, 0, W, H);
+  const steps = ribsWanted <= 29 ? CHAMPION : BUBBLE;
+  const n = 10;
+  const beads = [7, 1, 9, 3, 0, 8, 4, 6, 2, 5];
+  const cy = 0.56;
+
+  drawCreature(ctx, W, H, style, n, steps, {
+    t: 2.4, beadT: 3.1, beads, showBeads: true, showNumbers: true, centerY: cy,
+    beadSpeed: 0.11, beadRadius: style === "sonar" ? 7.5 : 8.5,
+  });
+
+  // header
+  const px = style === "engraving" ? 64 : 44;
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = BONE;
+  ctx.font = style === "sonar" ? `500 30px ${MONO}` : `400 38px ${SERIF}`;
+  ctx.fillText("Bloodline", px, 74);
+  ctx.font = `12px ${MONO}`;
+  ctx.fillStyle = style === "sonar" ? BONE : RED;
+  ctx.globalAlpha = style === "sonar" ? 0.75 : 1;
+  ctx.fillText("Written in Blood", px + 2, 96);
+  ctx.globalAlpha = 1;
+
+  // the big number, below the creature
+  const numY = H * 0.86;
+  ctx.textAlign = "center";
+  ctx.fillStyle = BONE;
+  const count = steps.length;
+  if (style === "sonar") {
+    ctx.font = `500 ${Math.round(H * 0.15)}px ${MONO}`;
+    ctx.fillText(String(count).padStart(2, "0"), W * 0.5, numY);
+  } else if (style === "engraving") {
+    ctx.font = `400 ${Math.round(H * 0.17)}px ${SERIF}`;
+    ctx.fillText(String(count), W * 0.5, numY + 8);
+    // rule above, like a plate caption
+    ctx.strokeStyle = BONE; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W * 0.5 - 150, numY - H * 0.115); ctx.lineTo(W * 0.5 + 150, numY - H * 0.115); ctx.stroke();
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.font = `400 ${Math.round(H * 0.17)}px ${SERIF}`;
+    ctx.fillText(String(count), W * 0.5, numY + 8);
+  }
+
+  // caption line
+  ctx.font = `12px ${MONO}`;
+  ctx.fillStyle = BONE; ctx.globalAlpha = 0.6;
+  const what = count === 29 ? "proven minimum for 10 values" : "bubble sort on 10 values";
+  ctx.fillText(`${what} · 1,024 of 1,024 cases sorted · ${count} ribs`, W * 0.5, numY + 30);
+  ctx.globalAlpha = 1;
+
+  // style-specific framing
+  if (style === "engraving") {
+    ctx.strokeStyle = BONE; ctx.globalAlpha = 0.3; ctx.lineWidth = 1;
+    ctx.strokeRect(34, 30, W - 68, H - 60);
+    ctx.globalAlpha = 0.18; ctx.strokeRect(42, 38, W - 84, H - 76);
+    ctx.globalAlpha = 1;
+    caption(64, H - 46, `Fig. ${count === 29 ? 2 : 1} — sort(10), ${count} compare-and-swap steps, drawn as ${count} ribs.`, 0.5);
+  } else if (style === "plate") {
+    caption(44, H - 40, `study A — “Leviathan”: the body tightens as ribs drop`, 0.32);
+  } else if (style === "sonar") {
+    caption(44, H - 40, `study C — “SONAR” / sort10 / ribs=${count} / cases=1024/1024`, 0.45);
+    ctx.fillStyle = RED; ctx.globalAlpha = 0.8; ctx.fillRect(44, 34, 26, 2); ctx.globalAlpha = 1;
+  }
+  window.STUDY_READY = true;
+}
+
+const f = document.fonts;
+Promise.all([
+  f.load(`400 64px ${SERIF}`, "45 29 Bloodline"),
+  f.load(`400 12px ${MONO}`, "Written in Blood 0123456789"),
+  f.load(`500 30px ${MONO}`, "45 29"),
+]).then(() => { draw(); window.addEventListener('resize', draw); }).catch(() => { draw(); window.addEventListener('resize', draw); });
+
+window.redrawStudy = draw;
+</script>
+</body>
+</html>
