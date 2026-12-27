@@ -1,0 +1,14 @@
+Requests on a full session:
+http://localhost:8101/index.html
+http://localhost:8101/style.css
+http://localhost:8101/app.js
+http://localhost:8101/creature.js
+http://localhost:8101/shares.js
+http://localhost:8101/engine.js
+http://localhost:8101/recorded.js
+http://localhost:8101/fonts/instrument-serif-latin.woff2
+http://localhost:8101/fonts/ibm-plex-mono-400-latin.woff2
+http://localhost:8101/worker.js
+http://localhost:8101/engine.js
+http://localhost:8101/wasm/bloodline-5a314a66.wasm
+http://localhost:8101/fonts/ibm-plex-mono-500-latin.woff2

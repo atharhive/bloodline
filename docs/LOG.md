@@ -109,3 +109,162 @@ working step. Evidence files live in `docs/evidence/`.
   `large_copy_struct` for the 224-byte state, which is intentionally copied).
 - Still uncertain: wasm speed under a browser worker, and memory growth over a
   ten-minute run: phase 3 measures both.
+
+### Phase 3: the browser
+
+- `web/engine.js` is the bridge: it checks ABI 1, allocates 224 bytes of state
+  plus fixed event and output buffers with `blood_alloc`, decodes the 176-byte
+  event records, and refuses to load a module with any import.
+- `web/worker.js` runs `bl_step` in slices. The budget starts at 4,000 mutants
+  and is multiplied or halved from the measured slice time to stay under 50 ms.
+  Sort 10 and median 9 stop at a 5,000,000 mutant ceiling; sort 16 has no
+  ceiling and has a visible Stop button. A hidden tab pauses a live run.
+- `web/bridge.html` is the plain test page. In the harness Chromium build,
+  sort 10 seed 1 produced the same champion as the CLI
+  (`E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y`), 2,922,232 mutants, 1.34 s at
+  full speed on an idle machine, 2.0 s with CDP CPU throttling at 4x. Under
+  4x slowdown it measured 1.54M mutants/s, so sort 10 still finishes under the
+  10-second phone gate. The harness runs on a 2-core VM, so wall times here are
+  noisy: a later run sharing a core with a soak measured 2.99 s and 3.99 s at
+  4x. Evidence: `docs/evidence/phase3/bridge.txt`.
+- A silent worker is caught by a 2.5 s watchdog in `app.js`, which offers a
+  Restart button and reloads the current creature through `bl_set`.
+- Surprises: `bl_set` had to be added to the engine so a shared creature or a
+  restarted worker could reload the exact state without replaying evolution; the
+  event buffer is written afresh on every `bl_step` call (the page copies
+  events out before the next slice), and the worker `stats` reply initially
+  forgot its request id, which hung the soak run until fixed.
+- Still uncertain: Firefox and Safari are not installed here; all browser
+  results are Chromium.
+
+### Phase 4: design studies
+
+- Read how sorting networks are normally drawn (horizontal wires, vertical
+  comparator bars, left-to-right step order) and Haeckel-era plate conventions.
+  Three directions were drawn in `web/studies.html` through
+  `web/creature.js`: plate (organic, glowing), engraving (straight wires,
+  plate frame), sonar (mono, dotted threads). Six 1400x900 stills are in
+  `docs/evidence/phase4/`.
+- Automated description passes on the stills said plate reads as a glowing
+  deep-sea creature, engraving reads as a scientific plate, sonar was weakest
+  on legibility. Bead numerals were too small in the first pass, so the radius
+  went to 9.6 px and numerals are baked into sprites at 500 weight.
+- Canvas 2D holds the frame budget with 16 threads and 120 ribs: 60 fps
+  desktop, 41 fps at 4x CPU slowdown after bead sprites and a cached background
+  (before that, 11 fps at 4x). No WebGL context is created.
+- Gate: the owner pick among the three directions is still open. The app ships
+  the plate direction; switching is one constant in `web/app.js`. Recorded in
+  `docs/DESIGN.md`.
+
+### Phase 5: the show
+
+- `web/app.js` implements the 25-second opening: 0-2 s creature with 45 ribs
+  and the line "This is bubble sort."; 2-4 s beads flow; 4-19.3 s recorded
+  improvements play back on a power curve so early drops come quickly and later
+  ones slower; 20 s count locks; 20.4-22 s case counter fills to "1,024 of 1,024
+  cases sorted"; 23 s closing line "Nobody told it how. Can you beat it at 16?".
+  The engine line shows "playback slowed Nx" with the real run time. All events
+  come from the real engine run; none are invented.
+- Ribs on screen equal the engine's step count: `window.__ribsDrawn` is the
+  drawn array length and `window.__bloodline.engineLen` is the engine's best
+  length; the e2e pass samples a live run every 60 ms and found 29-42 samples
+  where they agree. The drawn rib count is the step list length by construction.
+- Beads are derived from the real network: `buildBeadPaths` swaps two beads
+  only when their values compare out of order at that rib; `tests/beads.mjs`
+  checks 200 random inputs against `sortByNetwork` output and head order.
+- Reduced motion (`prefers-reduced-motion`): the page skips the timeline, jumps
+  to the finished 29-rib state with no snap animations, full counter and the
+  closing line; e2e checks snaps == 0.
+- 360 px phone viewport: no horizontal overflow, every visible control at least
+  40 px tall, drawer fits (338 px). Screenshots: `docs/evidence/phase5/`.
+- Frame rate: 60 fps desktop, 41 fps at 4x CPU throttle (mid-range phone
+  stand-in, not a phone). `docs/evidence/phase5/fps.txt`.
+- Surprises: a fixed-position readout overlapped the control row at 800 px
+  tall; it is now anchored above the controls. The drawer overflowed a 360 px
+  scroll width until it was put inside an overflow-hidden wrapper.
+- Gate: the owner watches the opening on a phone and approves it. Not possible
+  on this machine; Chromium at 360 px plus the 4x throttle numbers stand in.
+
+### Phase 6: Beat it, Break it, Share
+
+- Break it: tries removing ribs (even indices first, then odd) and asks the
+  engine's checker; the first rib whose removal fails snaps off and the page
+  shows the failing case with its 10 input bits. Put it back restores the rib.
+- Beat it: editor with thread selects and Add rib (keyboard path: Tab reaches
+  the selects and Enter activates Add rib), rib chips as buttons, and pointer
+  drag between two threads to add a rib at that x position or tap a rib to
+  remove it. Every edit is re-checked by the engine before the verdict line
+  changes.
+- Share: `#v1/s/10/1/<base64url>` built by `web/shares.js`. Parsing is strict
+  (shape, version, n, seed, canonical base64url, each nibble i<j<n, length
+  <= 160) and never throws. `tests/share_fuzz.mjs` fed 10,000 random, damaged
+  and crafted links: 0 throws, every structurally accepted creature was run
+  through the engine check, and an HTML payload link was rejected before any
+  DOM use. A structurally valid fake 60-step creature is refused by the engine
+  check (`bl_set` returns 0) and the page falls back to the real opening.
+- Export: image is a 1200x675 PNG; clip is a WebM recorded from a canvas
+  captureStream (VP8/VP9), verified to carry the EBML header, 989 KB in the
+  e2e run. Browsers without MediaRecorder only see the image button.
+- Opened a shared link in a fresh browser context: same 29 ribs, engine re-ran
+  all 1,024 cases, page says it came from a link.
+- Not verified here: the PRD's "plays after a real upload to X as a draft".
+  There is no X account on this machine; the clip container is valid WebM and
+  plays in Chromium.
+
+### Phase 7: contributors
+
+- Added `problems/` with a guide, a template, `median9` (worked example) and
+  `sort16` (open challenge); `HALL_OF_FAME.md` and `hall_of_fame/`; and two
+  verifiers, `scripts/verify_problem.mjs` and `scripts/verify_hall_of_fame.mjs`.
+- `tests/problems_checks.mjs` passes the two real problems and the real hall of
+  fame, then shows the checks reject: a wrong reference size, swapped
+  valid/broken creatures, an unsourced "proven" claim for sort 16, a missing
+  README, an even-sized median problem, malformed step text, a hall-of-fame row
+  whose length disagrees with its creature, a creature that does not sort, a
+  duplicate row, a reference without a URL, a row below the proven minimum and
+  a malformed problem cell.
+- Fresh-agent check: a subagent with no context was pointed only at
+  `problems/README.md` and the examples and asked to add `problems/sort6`.
+  Result and any guide gaps are recorded at the top of `docs/evidence/phase7/`.
+
+### Phase 8: ready for the spike
+
+- `web/_headers` (Cloudflare Pages): strict CSP, `frame-ancestors 'none'`,
+  nosniff, no-referrer, immutable caching for `wasm/bloodline-*.wasm` and
+  fonts, no-cache for `index.html`. A matching CSP meta tag is in
+  `index.html` because GitHub Pages cannot serve custom headers.
+- `.github/workflows/pages.yml` deploys `web/` to GitHub Pages on main;
+  `.github/workflows/cloudflare.yml` is manual and needs CF secrets.
+  `bloodline.pages.dev` is taken by another site, so the project slug is
+  `bloodline-evolve`.
+- First load: `node scripts/check_budget.mjs` totals about 102 KB gzip against
+  the 300 KB target (wasm 20.2 KB gzip, fonts 50.7 KB, app.js 15.2 KB).
+- Network: `tests/e2e-extras.mjs` recorded every request of a full session;
+  all are same-origin static files (html, css, js, wasm, fonts). No API, no
+  analytics.
+- Blocked WebAssembly: the page explains the problem and draws the recorded
+  29-rib creature with a "recorded run, not live" label.
+- Claims audit: the page's numbers (45, 29, 19, 60, 1,024, 512, 59 pending)
+  were compared against `docs/SCIENCE.md`; every one appears there with its
+  source. README claims were checked the same way.
+- Rollback: not practised on the real host because nothing is deployed yet
+  (PRD rule 10: ask before deploying publicly). On Cloudflare Pages, rollback
+  is re-promoting the previous deployment; on GitHub Pages, `git revert` of the
+  merge commit and the pages workflow republishes. This must be practised once
+  right after the first deploy.
+
+- 10-minute soak (`tests/soak.mjs`, Chromium): sort 16 ran 604 s. Wasm memory
+  was 1,114,112 bytes at every one of 60 samples (first = last = max). 58,028,381
+  mutants tried, best 120 -> 61 ribs. The lowest frame count in any 10 s sample
+  was 260 (26 fps average during a dip, usually 550+); no page or console
+  errors. Summary: `docs/evidence/phase8/soak.json`.
+
+### Phase 8 research addendum
+
+- Cloudflare Pages free plan limits, read from
+  <https://developers.cloudflare.com/pages/platform/limits/> (2026-12-27):
+  up to 20,000 files per site, 25 MiB per file, unlimited static requests and
+  bandwidth, 500 builds a month. Our site is ~40 files and every file is far
+  below 25 MiB: the wasm is 60 KB raw. Caching rules: `_headers` sets
+  `Cache-Control` per path; versioned wasm and fonts are immutable for a year,
+  `index.html` is no-cache.
