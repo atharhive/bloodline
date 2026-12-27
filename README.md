@@ -28,11 +28,14 @@ Everything below needs Blood `0.0.25` pinned in `package.blood`, plus Clang 16+
 and `wasm-ld` on `PATH`.
 
 ```sh
-# 1. Build the WebAssembly engine
-blood build bloodline.wasm.root --target wasm32-unknown-unknown --emit cdylib \
-  --export-memory -o web/wasm/bloodline.wasm
+# 1. Engine tests, static check and lints
+blood test && blood check && blood lint
 
-# 2. Serve the static site
+# 2. Build the WebAssembly engine (59.5 KB raw, 19.7 KB gzip -9, zero imports)
+blood build bloodline.wasm.init --target wasm32-unknown-unknown --emit cdylib \
+  -o web/wasm/bloodline.wasm
+
+# 3. Serve the static site
 python3 -m http.server 8080 --directory web
 # open http://localhost:8080/
 ```
@@ -40,13 +43,16 @@ python3 -m http.server 8080 --directory web
 The command-line engine for long runs:
 
 ```sh
-blood run --release bloodline.cli.main -- sort --n 16 --seed 7 --budget 50000000
+blood build bloodline.cli.main --release -o ./bloodline-cli
+./bloodline-cli run --n 16 --seed 7 --budget 50000000 --json
+./bloodline-cli bench sort 10 10 --budget 5000000
 ```
 
 Re-check any shared creature (the step list after the `#` in a share link):
 
 ```sh
-blood run --release bloodline.cli.main -- check --n 10 <base64url-steps>
+./bloodline-cli check sort 10 <base64url-steps>
+./bloodline-cli print sort 10 <base64url-steps>   # prints a Blood file you can test
 ```
 
 ## The claims we make

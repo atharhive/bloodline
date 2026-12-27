@@ -1,0 +1,36 @@
+# sort 8, 10 seeds, 5M mutant budget, 2026-12-27
+seed=1 len=19 target=19 mutants=10961 ms=2
+seed=2 len=19 target=19 mutants=68424 ms=17
+seed=3 len=19 target=19 mutants=88180 ms=22
+seed=4 len=19 target=19 mutants=9657 ms=2
+seed=5 len=20 target=19 mutants=5000000 ms=1001
+seed=6 len=19 target=19 mutants=80134 ms=16
+seed=7 len=19 target=19 mutants=1067207 ms=216
+seed=8 len=19 target=19 mutants=109996 ms=22
+seed=9 len=19 target=19 mutants=787 ms=0
+seed=10 len=19 target=19 mutants=119120 ms=24
+reached target on 9 of 10 seeds
+# sort 10, 10 seeds, 5M mutant budget
+seed=1 len=29 target=29 mutants=2922232 ms=800
+seed=2 len=29 target=29 mutants=711386 ms=193
+seed=3 len=29 target=29 mutants=1782065 ms=505
+seed=4 len=29 target=29 mutants=359120 ms=96
+seed=5 len=30 target=29 mutants=5000000 ms=1393
+seed=6 len=29 target=29 mutants=1805762 ms=561
+seed=7 len=29 target=29 mutants=1105870 ms=297
+seed=8 len=29 target=29 mutants=369781 ms=113
+seed=9 len=29 target=29 mutants=396490 ms=123
+seed=10 len=29 target=29 mutants=113621 ms=35
+reached target on 9 of 10 seeds
+# median 9, 10 seeds, 5M mutant budget
+seed=1 len=19 target=19 mutants=20862 ms=5
+seed=2 len=19 target=19 mutants=13929 ms=3
+seed=3 len=19 target=19 mutants=6638 ms=1
+seed=4 len=19 target=19 mutants=3458 ms=0
+seed=5 len=19 target=19 mutants=9403 ms=2
+seed=6 len=19 target=19 mutants=4842 ms=1
+seed=7 len=19 target=19 mutants=6952 ms=3
+seed=8 len=19 target=19 mutants=5325 ms=2
+seed=9 len=19 target=19 mutants=17044 ms=4
+seed=10 len=19 target=19 mutants=25379 ms=5
+reached target on 10 of 10 seeds

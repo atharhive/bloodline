@@ -1,0 +1,19 @@
+# phase 2 evidence, 2026-12-27. Blood 0.0.25.
+
+$ blood test
+ok listed=0 picked=12 executed=0 passed=12 failed=0 skipped=0 refused=0 cached=12
+
+$ blood check
+ok: check
+
+$ blood build bloodline.cli.main --release
+ok: built bloodline.cli.main -> /tmp/bloodline-cli
+
+$ blood build bloodline.wasm.init --target wasm32-unknown-unknown --emit cdylib -o web/wasm/bloodline.wasm
+ok: built bloodline.wasm -> web/wasm/bloodline.wasm
+
+sha256  bfcdd1484683a800c5766d9f2f3ef20f9829cd9a70d6d6be4299dcfc8297ad09  web/wasm/bloodline.wasm
+raw bytes  59522
+gzip -9 bytes  19717
+imports []
+exports memory, __wasm_call_ctors, blood_alloc, blood_free, __blood_last_trap_ptr, bl_abi, bl_accepted, bl_best, bl_best_len, bl_bubble, bl_check, bl_init, bl_print, bl_state_size, bl_step, bl_stopped, bl_tried

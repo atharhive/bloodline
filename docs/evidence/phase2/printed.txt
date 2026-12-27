@@ -1,0 +1,4 @@
+# printed sort-10 champion (seed 1) checked with 'blood test'
+ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0
+# printed median-9 champion (seed 9) checked with 'blood test'
+ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0

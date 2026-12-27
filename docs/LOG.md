@@ -66,3 +66,46 @@ working step. Evidence files live in `docs/evidence/`.
   (`docs/evidence/phase1/check_net8.mjs`): passes all 256 cases and fails if
   any single step is removed. Output in `docs/evidence/phase1/check_net8.txt`.
 - Gate: docs/SCIENCE.md has a source beside every number the page will show.
+
+### Phase 2: the engine
+
+- Wrote `blood/engine.blood` (checker, mutation, selection, events, targets),
+  `blood/b64.blood`, `blood/print.blood`, `blood/wasm.blood` and `blood/cli.blood`.
+  Pinned Blood 0.0.25 everywhere (`package.blood`, `toolchain: "0.0.25"`).
+- The zero-one checker tests 64 cases per u64 word, one bit per case; a step on
+  (i, j) replaces the two words with (a AND b, a OR b). Words are initialised
+  arithmetically (`layer_word`), so a check needs no scratch memory at all.
+- Cross-checked against an independent slow checker on 10,010 random valid
+  networks, n = 2..8, inside `blood test`; both agree on validity and on the
+  smallest failing case. Known networks pass and every single-step removal
+  fails: 19-step 8-input, 29-step 10-input, 19-step median-9.
+- Median expectation word comes from a 7-entry table of 64-bit lane masks, not
+  a per-case loop. A median network is correctly rejected by the sort checker.
+- Mutation rule change, measured: `random_step` now picks a uniform pair from
+  n(n-1)/2 (the first version biased towards small i and reached 29 on 7 of 10
+  seeds); after the change sort 10 reached 29 on 9 of 10 seeds, sort 8 on 9 of
+  10 and median 9 on 10 of 10, all within 5M mutants. Evidence:
+  `docs/evidence/phase2/seeds.txt`.
+- Surprises: seeds 5 for sort 8 (stuck at 20) and seeds 5 for sort 10 (stuck at
+  30) spend the whole 5M budget; `Evolve again` will therefore show the real
+  stop when target is missed rather than pretend.
+- Engine state is a 224-byte `@repr(C)` Copy struct passed by address; JS gets
+  its size from `bl_state_size`. Events are 176 bytes each (8 mutants, 4 length,
+  4 pad, 160 steps) written fresh on every `bl_step` call; the caller copies
+  them out before the next slice.
+- Built the freestanding module: `blood build bloodline.wasm.init --target
+  wasm32-unknown-unknown --emit cdylib -o web/wasm/bloodline.wasm`. 59,522 bytes
+  raw, 19,717 bytes gzip -9, zero imports, sha256
+  `bfcdd1484683a800c5766d9f2f3ef20f9829cd9a70d6d6be4299dcfc8297ad09`.
+- Bridge check (`tests/wasm_bridge.mjs`): wasm and CLI produce the same
+  champion for sort 10 seed 1 (`E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y`),
+  same seed twice gives the same run, malformed and non-sorting creatures are
+  refused.
+- Printed Blood code for the sort-10 and median-9 champions compiles and
+  passes `blood test` in a throwaway package (`docs/evidence/phase2/printed.txt`).
+- 100,000 random lists with duplicates and negatives: 0 failures for the
+  29-step champion; median-9 verified on 20,000 random lists.
+- `blood check` clean, `blood lint` 0 findings (one allowed advice:
+  `large_copy_struct` for the 224-byte state, which is intentionally copied).
+- Still uncertain: wasm speed under a browser worker, and memory growth over a
+  ten-minute run: phase 3 measures both.
