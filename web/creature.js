@@ -134,7 +134,12 @@ export function layout(W, H, styleName, n, m, opts = {}) {
   const st = STYLES[styleName] || STYLES.plate;
   const compact = W < 620;
   const x0 = W * (compact ? 0.075 : 0.085);
-  const x1 = W * (compact ? 0.925 : 0.915);
+  const full = W * (compact ? 0.925 : 0.915);
+  // The body tightens as ribs drop: a shorter creature for fewer steps, on top
+  // of the wider rib spacing. Bubble sort is the full-length starting body.
+  const bubble = Math.max(1, (n * (n - 1)) / 2);
+  const fill = opts.fill ?? (0.8 + 0.2 * Math.min(1, m / bubble));
+  const x1 = x0 + (full - x0) * fill;
   const cy = H * (opts.centerY ?? 0.6);
   const band = H * (compact ? 0.28 : 0.34);
   const spacing = Math.min(band / Math.max(1, n - 1), compact ? 20 : 30);

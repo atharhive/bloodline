@@ -48,8 +48,9 @@ re-run of the visual checks.
 - Vertical rhythm fixed for 800 px tall windows: the readout is anchored above
   the controls instead of at a fixed top offset, so the meta and engine lines
   cannot collide with the control row.
-- At thumbnail size the 45-rib and 29-rib bodies are obviously different: rib
-  spacing differs by 1.55x and the tail-to-head rib count is countable.
+- The body tightens as ribs drop: with 29 of 45 ribs the drawn body is about
+  7% shorter and rib spacing is 1.55x wider, so the 45-rib and 29-rib bodies
+  read differently at 360 px thumbnail size (checked with the stills).
 
 ## Not done
 
