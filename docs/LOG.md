@@ -45,3 +45,24 @@ working step. Evidence files live in `docs/evidence/`.
 - Still uncertain: Firefox and Safari were not exercised yet (only the harness
   Chromium is installed here). Phase 3 retests the real engine in whatever
   browsers this machine can run, and the limit is recorded there.
+
+### Phase 1 research (science)
+
+- Zero-one principle: Knuth TAOCP Vol. 3 section 5.3.4 Theorem Z; Wikipedia
+  "Sorting network" states the same theorem and proof sketch. Read both.
+- Sorting-network sizes read from Bert Dobbelaere's list
+  (bertdobbelaere.github.io/sorting_networks.html, fetched 2026-12-27):
+  8 -> 19 CEs / 6 layers, 10 -> 29 CEs / optimal size, 16 -> 60 CEs with size
+  bounds 55...60. Optimality for 9 and 10 is Codish, Cruz-Filipe, Frank,
+  Schneider-Kamp (ICTAI 2014, JCSS 2016).
+- Median of 9: Dobbelaere's median list row "9 (19, 7)", optimality from
+  Smith 1996 ("Implementing Median Filters in XC4000E FPGAs", Xcell 23).
+- Hillis 1990 (Physica D 42, 228-234) for co-evolving sorting networks;
+  Valsalam and Miikkulainen 2013 JMLR for later symmetry-based search.
+- Name: GitHub `atharhive/bloodline` was free (created), 998 GitHub repos
+  contain "bloodline"; npm `bloodline` is taken (1.0.1); bloodline.pages.dev
+  is taken by a family-tree page; .dev/.app/.io/.xyz all answer over HTTP.
+- Copied the published 19-step 8-input network into a throwaway JS checker
+  (`docs/evidence/phase1/check_net8.mjs`): passes all 256 cases and fails if
+  any single step is removed. Output in `docs/evidence/phase1/check_net8.txt`.
+- Gate: docs/SCIENCE.md has a source beside every number the page will show.
