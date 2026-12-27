@@ -70,13 +70,16 @@ const watch = (page) => {
 
   // back to sort 10 (live) and wait until settled or stalled
   await page.click('[data-problem="sort10"]');
-  await page.waitForFunction(() => ['settled', 'stalled'].includes(window.__bloodline.mode), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__bloodline && window.__bloodline.n === 10 && window.__bloodline.mode === 'live', null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__bloodline && window.__bloodline.n === 10 && ['settled', 'stalled'].includes(window.__bloodline.mode), null, { timeout: 30000 });
   s = await state(page);
   ok(s.valid && (s.ribs === 29 || s.mode === 'stalled'), `back to sort 10 ends valid (${s.ribs} ribs, ${s.mode})`);
 
   // ── B. frame rate on the laptop and under 4x CPU slowdown ────────────────
   await page.evaluate(() => window.__bl.chooseProblem('sort10', { seed: 1 }));
+  await page.waitForFunction(() => window.__bloodline.mode === 'live', null, { timeout: 10000 });
   await waitMode(page, ['settled'], 30000);
+  await page.waitForFunction(() => window.__bloodline.ribs === 29, null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(2500);
   const fpsLaptop = (await state(page)).fps;
   ok(fpsLaptop >= 55, `frame rate on the desktop build: ${fpsLaptop} fps (>= 55)`);
