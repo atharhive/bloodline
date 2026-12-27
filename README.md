@@ -106,7 +106,7 @@ Measured on the pinned compiler and the 2-core build machine:
 | sort 8, 10 seeds | reached 19 on 9 of 10 seeds within 5M mutants |
 | sort 10, 10 seeds | reached 29 on 9 of 10 seeds within 5M mutants |
 | median 9, 10 seeds | reached 19 on 10 of 10 seeds |
-| sort 10, real run (Chromium, this build machine) | 2,922,232 mutants; 1.07 s in the recorded run, 1.34 s and 1.53 s in two idle runs (`docs/LOG.md`, `docs/evidence/phase3/bridge.txt`); 2.0 s at 4x CPU slowdown |
+| sort 10, real run (Chromium, this build machine) | 2,922,232 mutants; 1.07 s in the recorded run (`web/recorded.js`), 1.34 s and 1.53 s in two idle runs (`docs/LOG.md`, `docs/evidence/phase3/bridge.txt`); 2.0 s at 4x CPU slowdown |
 | frame rate (Chromium) | 60 fps desktop; about 40 fps with 4x CPU slowdown (39 recorded in `docs/evidence/phase5/fps.txt`, 41 in an earlier run in `docs/LOG.md`) |
 | 10-minute sort 16 soak (Chromium) | wasm memory flat at 1,114,112 bytes, 58,028,381 mutants tried, 120 ribs down to 61, never fewer than 260 frames per 10 s sample |
 
