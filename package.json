@@ -1,0 +1,25 @@
+{
+  "name": "bloodline",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Watch code evolve: a sorting-network creature in your browser, engine in Blood.",
+  "scripts": {
+    "serve": "python3 -m http.server 8088 --directory web",
+    "test": "node tests/wasm_bridge.mjs web/wasm/bloodline.wasm E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y",
+    "test:random": "node tests/random_lists.mjs web/wasm/bloodline.wasm",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:beads": "node tests/beads.mjs",
+    "test:fuzz": "node tests/share_fuzz.mjs",
+    "test:problems": "node tests/problems_checks.mjs",
+    "test:extras": "node tests/e2e-extras.mjs",
+    "verify:problems": "node scripts/verify_problem.mjs",
+    "verify:hof": "node scripts/verify_hall_of_fame.mjs",
+    "budget": "node scripts/check_budget.mjs",
+    "og": "node tests/og.mjs",
+    "soak": "node tests/soak.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0"
+  }
+}

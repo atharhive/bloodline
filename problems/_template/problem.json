@@ -1,0 +1,17 @@
+{
+  "id": "yourslug",
+  "title": "Your problem",
+  "kind": "sort",
+  "n": 10,
+  "start": "bubble",
+  "score": "steps",
+  "reference": {
+    "size": 29,
+    "proven": true,
+    "source": "https://bertdobbelaere.github.io/sorting_networks.html"
+  },
+  "tests": {
+    "valid": "ARIjNEVWZ3iJARIjNEVWZ3gBEiM0RVZnARIjNEVWARIjNEUBEiM0ARIjARIB",
+    "broken": "ARIjNEVWZ3iJARIjNEVWZ3gBEiM0RVZnARIjNEVWARIjNEUBEiM0ARIjARI"
+  }
+}

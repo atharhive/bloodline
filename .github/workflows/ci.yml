@@ -1,0 +1,51 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-and-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Clang and wasm-ld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Install Blood 0.0.25
+        run: |
+          curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood --version
+      - run: npm ci
+      - name: Blood tests, check, lint
+        run: blood test && blood check && blood lint
+      - name: Rebuild the engine and compare with the committed bytes
+        run: |
+          blood build bloodline.wasm.init --target wasm32-unknown-unknown --emit cdylib -o /tmp/bloodline.wasm
+          sha256sum /tmp/bloodline.wasm web/wasm/bloodline.wasm
+          cmp /tmp/bloodline.wasm web/wasm/bloodline.wasm
+      - name: Node checks
+        run: |
+          node tests/wasm_bridge.mjs web/wasm/bloodline.wasm E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y
+          node tests/beads.mjs
+          node tests/random_lists.mjs
+          node tests/share_fuzz.mjs
+          node tests/problems_checks.mjs
+          node scripts/verify_problem.mjs
+          node scripts/verify_hall_of_fame.mjs
+          node scripts/check_budget.mjs
+      - name: Browser checks
+        run: |
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8088 --directory web &
+          sleep 1
+          BASE=http://localhost:8088 node tests/e2e.mjs
+          BASE=http://localhost:8088 node tests/e2e-extras.mjs

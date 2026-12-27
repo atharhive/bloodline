@@ -1,0 +1,17 @@
+{
+  "id": "sort6",
+  "title": "Sort 6",
+  "kind": "sort",
+  "n": 6,
+  "start": "bubble",
+  "score": "steps",
+  "reference": {
+    "size": 12,
+    "proven": true,
+    "source": "https://bertdobbelaere.github.io/sorting_networks.html"
+  },
+  "tests": {
+    "valid": "ARIjNEUBEiM0ARIjARIB",
+    "broken": "ARIjNEUBEiM0ARIjARI"
+  }
+}
