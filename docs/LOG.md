@@ -247,6 +247,11 @@ working step. Evidence files live in `docs/evidence/`.
 - Claims audit: the page's numbers (45, 29, 19, 60, 1,024, 512, 59 pending)
   were compared against `docs/SCIENCE.md`; every one appears there with its
   source. README claims were checked the same way.
+- GitHub Pages was not enabled on the repository during the build. A push on
+  main tried the pages workflow and failed at configure-pages ("Get Pages site
+  failed ... repository has Pages enabled"): exactly the owner gate. The
+  workflow was changed to workflow_dispatch only; enabling Pages and running it
+  is the first step after the owner says go.
 - Rollback: not practised on the real host because nothing is deployed yet
   (PRD rule 10: ask before deploying publicly). On Cloudflare Pages, rollback
   is re-promoting the previous deployment; on GitHub Pages, `git revert` of the

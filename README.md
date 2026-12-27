@@ -136,8 +136,10 @@ Static files only. No server code, database, API key or VPS.
   `web/_headers` sets a strict CSP, long-lived caching for the versioned wasm
   and fonts, and no-cache for `index.html`. `.github/workflows/cloudflare.yml`
   is manual and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- **GitHub Pages**: `.github/workflows/pages.yml` publishes `web/` to
-  `https://atharhive.github.io/bloodline/`. Same files, second copy.
+- **GitHub Pages**: `.github/workflows/pages.yml` is manual (workflow_dispatch),
+  so nothing is published until the owner says go. One-time setup: Settings ->
+  Pages -> Source: GitHub Actions; then run the workflow. It publishes `web/`
+  to `https://atharhive.github.io/bloodline/`, the same files, second copy.
 - **Rollback**: Cloudflare keeps every deployment; re-promote the previous one
   in the dashboard, or `git revert` the commit and let both workflows publish
   again. Practice this before a launch spike.
