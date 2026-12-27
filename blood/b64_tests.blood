@@ -1,0 +1,32 @@
+namespace bloodline.b64_tests
+
+test "encode and decode round trip" {
+    let data: [u8] = [0, 1, 2, 250, 251, 252, 253, 254, 255, 0x2f]
+    let enc: [u8; 32] = [0u8; 32]
+    let n: u32 = bloodline.b64.encode(data, mut enc)
+    assert n == 14
+    let text: str = std.text.from_utf8_slice(enc[0..14])?
+    let back: [u8; 32] = [0u8; 32]
+    let m: i64 = bloodline.b64.decode_canonical(text, mut back)
+    assert m == 10
+    for i in 0..10 { assert back[i] == data[i] }
+    // one byte encodes to 2 chars, two bytes to 3
+    let one: [u8] = [0xFE]
+    let e1: [u8; 8] = [0u8; 8]
+    assert bloodline.b64.encode(one, mut e1) == 2
+    let t1: str = std.text.from_utf8_slice(e1[0..2])?
+    assert t1 == "_g"
+    let b1: [u8; 8] = [0u8; 8]
+    assert bloodline.b64.decode_canonical(t1, mut b1) == 1
+    assert b1[0] == 0xFE
+}
+
+test "malformed base64 is refused" {
+    let out: [u8; 16] = [0u8; 16]
+    assert bloodline.b64.decode_canonical("A", mut out) < 0
+    assert bloodline.b64.decode_canonical("AB==", mut out) < 0
+    assert bloodline.b64.decode_canonical("ab+", mut out) < 0
+    assert bloodline.b64.decode_canonical("AB", mut out) < 0
+    assert bloodline.b64.decode_canonical("AQ", mut out) == 1
+    assert bloodline.b64.decode_canonical("AA", mut out) == 1
+}

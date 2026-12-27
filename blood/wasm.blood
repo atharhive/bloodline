@@ -1,0 +1,104 @@
+/// wasm.blood — the freestanding wasm32 ABI the page calls.
+///
+/// Built with `--target wasm32-unknown-unknown --emit cdylib`. No imports: the
+/// engine reads nothing but the bytes the caller hands it. The JS side
+/// allocates state with `blood_alloc(state_size, 8)` and passes the address.
+namespace bloodline.wasm
+
+@export("bl_abi")
+pub fn abi() -> u32 { 1u32 }
+
+@export("bl_state_size")
+pub fn state_size() -> u32 { std.mem.size_of<bloodline.engine.Engine>().to_u32() }
+
+/// Resets the state at `addr` to the starting creature. Returns its length, or
+/// 0 when the problem/n pair is invalid.
+@export("bl_init")
+pub fn init(addr: u32, problem: u32, n: u32, seed: u64) -> u32 {
+    if !bloodline.engine.problem_ok(problem, n) { return 0u32 }
+    let e = bloodline.engine.init_engine(problem, n, seed)
+    let len: u32 = e.best_len.to_u32()
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).write_at(0, move e)
+    }
+    len
+}
+
+/// Tries up to `budget` mutants and appends improvement events to `events`
+/// (176 bytes each, see `EVENT_BYTES`). Returns the number of events written.
+@export("bl_step")
+pub fn step(addr: u32, budget: u32, mut events: [u8]) -> u32 {
+    provide { std.Unsafe } {
+        let p = std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64())
+        let e = p.read_at(0)
+        let wrote: u64 = bloodline.engine.evolve(mut e, budget.to_u64(), mut events)
+        p.write_at(0, move e)
+        wrote.to_u32()
+    }
+}
+
+/// Copies the current creature into `out`; returns its length.
+@export("bl_best")
+pub fn best(addr: u32, mut out: [u8]) -> u32 {
+    provide { std.Unsafe } {
+        let e = std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0)
+        bloodline.engine.copy_best(e, mut out)
+    }
+}
+
+@export("bl_best_len")
+pub fn best_len(addr: u32) -> u32 {
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).best_len.to_u32()
+    }
+}
+
+@export("bl_tried")
+pub fn tried(addr: u32) -> u64 {
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).tried
+    }
+}
+
+@export("bl_accepted")
+pub fn accepted(addr: u32) -> u64 {
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).accepted
+    }
+}
+
+@export("bl_stopped")
+pub fn stopped(addr: u32) -> u32 {
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).stopped.to_u32()
+    }
+}
+
+/// 0 when valid, failing case + 1 when not, 0xFFFFFFFF when malformed.
+@export("bl_check")
+pub fn check(n: u32, problem: u32, steps: [u8]) -> u32 {
+    bloodline.engine.verdict_code(bloodline.engine.check(n, problem, steps))
+}
+
+/// Writes a complete Blood source file for the creature into `out`; returns
+/// the byte count, or 0 when `out` is too small.
+@export("bl_print")
+pub fn print(n: u32, problem: u32, steps: [u8], mut out: [u8]) -> u32 {
+    let src: str = bloodline.print.print_source(steps, n, problem) ?? ""
+    if src.len > out.len() { return 0u32 }
+    for k in 0..src.len {
+        out[k] = src.byte(k)
+    }
+    src.len.to_u32()
+}
+
+/// Writes the starting bubble creature for `n` into `out`; returns its length.
+@export("bl_bubble")
+pub fn bubble(n: u32, mut out: [u8]) -> u32 {
+    if !bloodline.engine.problem_ok(0, n) { return 0u32 }
+    let net: [u8; 160] = bloodline.engine.bubble_network(n)
+    let len: u64 = n.to_u64() * (n.to_u64() - 1) / 2
+    if len > out.len() { return 0u32 }
+    for k in 0..len { out[k] = net[k] }
+    len.to_u32()
+}

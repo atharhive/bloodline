@@ -1,0 +1,98 @@
+/// print.blood — turn a creature into Blood source with its own test.
+namespace bloodline.print
+
+/// Builds a complete Blood package source file for one creature. The generated
+/// file has a sorting (or median) function, one callsite per step, and a test
+/// that replays every 0/1 input, so `blood test` on the printed source proves
+/// the same thing the page claims.
+pub fn print_source(steps: [u8], n: u32, problem: u32) -> str fails { std.Malformed } {
+    let b = std.bytes.Bytes.new()
+    let nv: u64 = n.to_u64()
+    let name: str = if problem == 0 { "sort$nv" } else { "median$nv" }
+    b.push_str("/// Bloodline champion: ")
+    if problem == 0 {
+        b.push_str("sort ")
+    } else {
+        b.push_str("median of ")
+    }
+    b.push_u64(nv)
+    b.push_str(" values, ")
+    b.push_u64(steps.len())
+    b.push_str(" compare-and-swap steps.\n")
+    b.push_str("/// Checked exhaustively over every 0/1 input (zero-one principle).\n")
+    b.push_str("namespace champion\n\n")
+    b.push_str("pub fn ")
+    b.push_str(name)
+    b.push_str("(a: [u64; ")
+    b.push_u64(nv)
+    b.push_str("]) -> ")
+    if problem == 0 {
+        b.push_str("[u64; ")
+        b.push_u64(nv)
+        b.push_str("]")
+    } else {
+        b.push_str("u64")
+    }
+    b.push_str(" {\n    let xs: [u64; ")
+    b.push_u64(nv)
+    b.push_str("] = a\n")
+    for k in 0..steps.len() {
+        let s: u64 = steps[k].to_u64()
+        let i: u64 = s >> 4
+        let j: u64 = s & 15
+        b.push_str("    swap_if(mut xs, ")
+        b.push_u64(i)
+        b.push_str("u64, ")
+        b.push_u64(j)
+        b.push_str("u64)\n")
+    }
+    if problem == 0 {
+        b.push_str("    xs\n")
+    } else {
+        b.push_str("    xs[")
+        b.push_u64(nv / 2)
+        b.push_str("]\n")
+    }
+    b.push_str("}\n\n")
+    b.push_str("fn swap_if(mut xs: [u64; ")
+    b.push_u64(nv)
+    b.push_str("], i: u64, j: u64) {\n")
+    b.push_str("    if xs[i] > xs[j] {\n        let t: u64 = xs[i]\n        xs[i] = xs[j]\n        xs[j] = t\n    }\n}\n\n")
+    // test block
+    let cases: u64 = 1 << nv
+    if problem == 0 {
+        b.push_str("test \"sorts all ")
+        b.push_u64(cases)
+        b.push_str(" binary inputs\" {\n")
+    } else {
+        b.push_str("test \"returns the median for all ")
+        b.push_u64(cases)
+        b.push_str(" binary inputs\" {\n")
+    }
+    b.push_str("    let c: u64 = 0\n    while c < ")
+    b.push_u64(cases)
+    b.push_str(" {\n        let xs: [u64; ")
+    b.push_u64(nv)
+    b.push_str("] = [0u64; ")
+    b.push_u64(nv)
+    b.push_str("]\n        for p in 0..")
+    b.push_u64(nv)
+    b.push_str(" { xs[p] = (c >> p) & 1 }\n")
+    if problem == 0 {
+        b.push_str("        let got = ")
+        b.push_str(name)
+        b.push_str("(xs)\n        for p in 0..")
+        b.push_u64(nv - 1)
+        b.push_str(" { assert got[p] <= got[p + 1] }\n")
+    } else {
+        b.push_str("        let ones: u64 = 0\n        for p in 0..")
+        b.push_u64(nv)
+        b.push_str(" { ones += xs[p] }\n        let want: u64 = if ones >= ")
+        b.push_u64(nv / 2 + 1)
+        b.push_str(" { 1 } else { 0 }\n        assert ")
+        b.push_str(name)
+        b.push_str("(xs) == want\n")
+    }
+    b.push_str("        c += 1\n    }\n}\n")
+    b.to_str()?
+}

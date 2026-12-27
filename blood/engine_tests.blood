@@ -1,0 +1,162 @@
+namespace bloodline.engine_tests
+
+
+/// Slow, obvious checker used only to cross-check the bit-sliced one. Returns
+/// 0 when valid, else the smallest failing case + 1.
+fn slow_check(n: u32, problem: u32, steps: [u8]) -> u32 {
+    let nv: u64 = n.to_u64()
+    let cases: u64 = 1 << nv
+    let c: u64 = 0
+    while c < cases {
+        let vals: [u8; 16] = [0u8; 16]
+        for p in 0..nv {
+            vals[p] = ((c >> p) & 1).to_u8()
+        }
+        for k in 0..steps.len() {
+            let s: u64 = steps[k].to_u64()
+            let i: u64 = s >> 4
+            let j: u64 = s & 15
+            if vals[i] > vals[j] {
+                let t: u8 = vals[i]
+                vals[i] = vals[j]
+                vals[j] = t
+            }
+        }
+        if problem == 0 {
+            for p in 0..(nv - 1) {
+                if vals[p] > vals[p + 1] { return (c + 1).to_u32() }
+            }
+        } else {
+            let ones: u64 = 0
+            for p in 0..nv { ones += vals[p].to_u64() }
+            let expect: u8 = if ones >= nv / 2 + 1 { 1u8 } else { 0u8 }
+            if vals[nv / 2] != expect { return (c + 1).to_u32() }
+        }
+        c += 1
+    }
+    0u32
+}
+
+@overflow(wrap)
+fn lcg(seed: u64) -> u64 {
+    let x: u64 = seed
+    let a: u64 = 6364136223846793005
+    let c: u64 = 1442695040888963407
+    x * a + c
+}
+
+test "bubble network has n(n-1)/2 neighbouring steps and sorts" {
+    for n in 2..=10u32 {
+        let net = bloodline.engine.bubble_network(n)
+        let len: u64 = n.to_u64()
+        assert bloodline.engine.steps_valid(n, net[0..(len * (len - 1) / 2)])
+        let v = bloodline.engine.check(n, 0u32, net[0..(len * (len - 1) / 2)])
+        assert v.ok
+        let v2 = bloodline.engine.check(n, 0u32, net[0..(len * (len - 1) / 2)])
+        assert v2.ok
+    }
+    let b10 = bloodline.engine.bubble_network(10)
+    assert b10[0] == 0x01
+    assert b10[44] == 0x01
+    assert b10[45] == 0x00
+    let v = bloodline.engine.check(10, 0u32, b10[0..45])
+    assert v.ok
+    assert bloodline.engine.check(16, 0u32, bloodline.engine.bubble_network(16)[0..120]).ok
+}
+
+test "known networks pass and fail when a step is removed" {
+    // Published 19-step network for 8 inputs (Bert Dobbelaere's list).
+    let net8: [u8] = [0x02, 0x13, 0x46, 0x57, 0x04, 0x15, 0x26, 0x37, 0x01, 0x23, 0x45, 0x67, 0x24, 0x35, 0x14, 0x36, 0x12, 0x34, 0x56]
+    let v = bloodline.engine.check(8, 0u32, net8)
+    assert v.ok
+    for k in 0..net8.len() {
+        let shorter: [u8] = net8[0..k]
+        let tail: [u8] = net8[(k + 1)..net8.len()]
+        // rebuild without step k into an array
+        let arr: [u8; 160] = [0u8; 160]
+        for b in 0..k { arr[b] = shorter[b] }
+        for b in 0..tail.len() { arr[k + b] = tail[b] }
+        let bad = bloodline.engine.check(8, 0u32, arr[0..(net8.len() - 1)])
+        assert !bad.ok
+        assert bad.failing != bloodline.engine.INVALID
+    }
+}
+
+test "bit-sliced check agrees with the slow checker on 10,000 random networks" {
+    let s: u64 = 0x1234_5678_9ABC_DEF0
+    let total: u64 = 0
+    let valid_count: u64 = 0
+    for n in 2..=8u32 {
+        let r: u64 = 0
+        while r < 1430 {
+            s = lcg(s)
+            let len: u64 = s % 21
+            let net: [u8; 160] = [0u8; 160]
+            for k in 0..len {
+                s = lcg(s)
+                let i0: u64 = s % (n.to_u64() - 1)
+                s = lcg(s)
+                let j0: u64 = i0 + 1 + s % (n.to_u64() - 1 - i0)
+                net[k] = ((i0 << 4) | j0).to_u8()
+            }
+            let v = bloodline.engine.check(n, 0u32, net[0..len])
+            let want: u32 = slow_check(n, 0u32, net[0..len])
+            let got: u32 = bloodline.engine.verdict_code(v)
+            assert got == want
+            if got == 0 { valid_count += 1 }
+            total += 1
+            r += 1
+        }
+    }
+    assert total == 10010
+    assert valid_count > 0
+}
+
+test "malformed steps are refused" {
+    let bad1: [u8] = [0x11]
+    assert bloodline.engine.check(4, 0u32, bad1).failing == bloodline.engine.INVALID
+    let bad2: [u8] = [0x14]
+    assert bloodline.engine.check(4, 0u32, bad2).failing == bloodline.engine.INVALID
+    let bad3: [u8] = [0x83]
+    assert bloodline.engine.check(4, 0u32, bad3).failing == bloodline.engine.INVALID
+    assert bloodline.engine.verdict_code(bloodline.engine.check(4, 0u32, bad3)) == 0xFFFF_FFFF
+}
+
+fn remove_one(net: [u8], skip: u64) -> [u8; 160] {
+    let arr: [u8; 160] = [0u8; 160]
+    let k: u64 = 0
+    let i: u64 = 0
+    while i < net.len() {
+        if i != skip {
+            arr[k] = net[i]
+            k += 1
+        }
+        i += 1
+    }
+    arr
+}
+
+test "published 10-input and median-9 networks are valid and tight" {
+    // Published 29-step sorting network for 10 inputs (Bert Dobbelaere's list).
+    let net10: [u8] = [0x08, 0x19, 0x27, 0x35, 0x46, 0x02, 0x14, 0x58, 0x79, 0x03, 0x24, 0x57, 0x69, 0x01, 0x36, 0x89, 0x15, 0x23, 0x48, 0x67, 0x12, 0x35, 0x46, 0x78, 0x23, 0x45, 0x67, 0x34, 0x56]
+    assert net10.len() == 29
+    assert bloodline.engine.check(10u32, 0u32, net10).ok
+    let k: u64 = 0
+    while k < net10.len() {
+        let arr = remove_one(net10, k)
+        assert !bloodline.engine.check(10u32, 0u32, arr[0..28]).ok
+        k += 1
+    }
+    // Published 19-step median-of-9 network (Bert Dobbelaere's median list).
+    let med9: [u8] = [0x07, 0x12, 0x35, 0x48, 0x02, 0x15, 0x38, 0x47, 0x03, 0x14, 0x28, 0x57, 0x34, 0x56, 0x25, 0x46, 0x23, 0x45, 0x34]
+    assert med9.len() == 19
+    assert bloodline.engine.check(9u32, 1u32, med9).ok
+    // It is a median network, not a sorting network: sorting check must fail.
+    assert !bloodline.engine.check(9u32, 0u32, med9).ok
+    k = 0
+    while k < med9.len() {
+        let arr = remove_one(med9, k)
+        assert !bloodline.engine.check(9u32, 1u32, arr[0..18]).ok
+        k += 1
+    }
+}

@@ -1,0 +1,12 @@
+# node tests/wasm_bridge.mjs web/wasm/bloodline.wasm E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y
+abi 1 state bytes 224
+sort10 seed1: start 45 best 29 mutants 2922232n accepted 72576n events 16 slices 1462
+steps E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y
+median9 seed9: start 36 best 19 mutants 17044n events 16
+BRIDGE OK
+
+# node tests/random_lists.mjs
+sort 10, 29 steps, 100,000 random lists (duplicates and negatives): bad 0
+median 9, 19 steps, 20,000 random lists: bad 0
+sort 16, best found in one bounded run: 63 steps; 1,000 random lists: bad 0
+RANDOM LISTS OK

@@ -1,0 +1,79 @@
+namespace bloodline.evolve_tests
+
+test "same seed, problem and version give an identical run" {
+    let a: bloodline.engine.Engine = bloodline.engine.init_engine(0u32, 8u32, 3u64)
+    let b: bloodline.engine.Engine = bloodline.engine.init_engine(0u32, 8u32, 3u64)
+    let ev_a: [u8; 22528] = [0u8; 22528]
+    let ev_b: [u8; 22528] = [0u8; 22528]
+    let w1: u64 = bloodline.engine.evolve(mut a, 200000u64, mut ev_a)
+    let w2: u64 = bloodline.engine.evolve(mut b, 200000u64, mut ev_b)
+    assert a.best_len == b.best_len
+    assert a.tried == b.tried
+    assert a.accepted == b.accepted
+    assert w1 == w2
+    for k in 0..a.best_len { assert a.best[a.best_len - 1 - k] == b.best[b.best_len - 1 - k] }
+}
+
+test "events record each improvement, strictly shorter, in order" {
+    let e: bloodline.engine.Engine = bloodline.engine.init_engine(0u32, 8u32, 4u64)
+    let ev: [u8; 22528] = [0u8; 22528]
+    let w: u64 = bloodline.engine.evolve(mut e, 5000000u64, mut ev)
+    assert e.stopped == 1
+    assert e.best_len == 19
+    assert w == 9
+    let prev: u64 = 28
+    let k: u64 = 0
+    while k < w {
+        let off: u64 = k * 176
+        let len: u64 = ev[off + 8].to_u64() | (ev[off + 9].to_u64() << 8)
+        assert len < prev
+        prev = len
+        k += 1
+    }
+    assert prev == 19
+}
+
+test "sort 8 reaches the proven 19 on seed 9" {
+    let e: bloodline.engine.Engine = bloodline.engine.init_engine(0u32, 8u32, 9u64)
+    let ev: [u8; 22528] = [0u8; 22528]
+    let done: u64 = 0
+    while done < 5000000u64 && e.stopped == 0 {
+        let _ = bloodline.engine.evolve(mut e, 200000u64, mut ev)
+        done += 200000u64
+    }
+    assert e.stopped == 1
+    assert e.best_len == 19
+    assert e.tried < 5000000u64
+    assert bloodline.engine.check(8u32, 0u32, e.best[0..19]).ok
+}
+
+test "median of 9 reaches the proven 19 on seed 9" {
+    let e: bloodline.engine.Engine = bloodline.engine.init_engine(1u32, 9u32, 9u64)
+    let ev: [u8; 22528] = [0u8; 22528]
+    let done: u64 = 0
+    while done < 5000000u64 && e.stopped == 0 {
+        let _ = bloodline.engine.evolve(mut e, 200000u64, mut ev)
+        done += 200000u64
+    }
+    assert e.stopped == 1
+    assert e.best_len == 19
+    // the median creature must NOT necessarily sort everything, only the middle
+    assert bloodline.engine.check(9u32, 1u32, e.best[0..19]).ok
+}
+
+test "copy_best and verdict codes" {
+    let e: bloodline.engine.Engine = bloodline.engine.init_engine(0u32, 10u32, 1u64)
+    let out: [u8; 160] = [0u8; 160]
+    let n: u32 = bloodline.engine.copy_best(e, mut out)
+    assert n == 45
+    assert out[0] == 0x01
+    assert out[44] == 0x01
+    assert bloodline.engine.verdict_code(bloodline.engine.check(10u32, 0u32, out[0..45])) == 0
+    let broken: [u8] = [0x12, 0x01]
+    assert bloodline.engine.verdict_code(bloodline.engine.check(3u32, 0u32, broken)) == 2
+    // target table sanity
+    assert bloodline.engine.target_for(0u32, 8u64) == 19
+    assert bloodline.engine.target_for(0u32, 10u64) == 29
+    assert bloodline.engine.target_for(0u32, 16u64) == 60
+    assert bloodline.engine.target_for(1u32, 9u64) == 19
+}

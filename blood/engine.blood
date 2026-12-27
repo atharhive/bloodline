@@ -1,0 +1,373 @@
+/// engine.blood — the creature engine: a sorting network is a list of bytes.
+///
+/// One step is one byte: high nibble i, low nibble j, with i < j < n. Steps are
+/// compare-and-swaps. A creature is correct when it sorts every 0/1 input (the
+/// zero-one principle makes that a proof for every input). Evolution keeps any
+/// correct child that is not longer than its parent, and records every shorter
+/// one as an event for the page to play back.
+namespace bloodline.engine
+
+pub const MAX_STEPS: u64 = 160
+pub const MAX_N: u64 = 16
+/// One event: 8 bytes mutants tried, 4 bytes length, 4 bytes reserved, 160 bytes steps.
+pub const EVENT_BYTES: u64 = 176
+
+/// The failing-case value used when the step list itself is malformed.
+pub const INVALID: u32 = 0xFFFF_FFFE
+
+/// Engine state. Fixed size, plain data, no pointers, safe to pass through wasm memory.
+@repr(C) @derive(Copy)
+pub struct Engine {
+    problem: u64,
+    n: u64,
+    best_len: u64,
+    target: u64,
+    stopped: u64,
+    rng: u64,
+    tried: u64,
+    accepted: u64,
+    best: [u8; 160],
+}
+
+@derive(Eq, Copy)
+pub struct Verdict {
+    ok: bool,
+    failing: u32,
+}
+
+/// Masks over the 64 lanes of one bit-sliced word, indexed by the number of
+/// 1-bits a lane index must have. Used to build the median expectation word.
+const MASK6_0: u64 = 0xFFFF_FFFF_FFFF_FFFF
+const MASK6_1: u64 = 0xFFFF_FFFF_FFFF_FFFE
+const MASK6_2: u64 = 0xFFFF_FFFE_FFFE_FEE8
+const MASK6_3: u64 = 0xFFFE_FEE8_FEE8_E880
+const MASK6_4: u64 = 0xFEE8_E880_E880_8000
+const MASK6_5: u64 = 0xE880_8000_8000_0000
+const MASK6_6: u64 = 0x8000_0000_0000_0000
+
+fn words_for(n: u64) -> u64 {
+    if n < 6 { 1 } else { 1 << (n - 6) }
+}
+
+fn mask_lanes(n: u64) -> u64 {
+    // n < 6 only: the one word holds 2^n cases.
+    (1u64 << (1u64 << n)) - 1
+}
+
+/// The initial bit-sliced word for position `p`, holding cases `64*w .. 64*w+63`.
+fn layer_word(p: u64, w: u64) -> u64 {
+    if p < 6 {
+        if p == 0 { 0xAAAA_AAAA_AAAA_AAAA }
+        else if p == 1 { 0xCCCC_CCCC_CCCC_CCCC }
+        else if p == 2 { 0xF0F0_F0F0_F0F0_F0F0 }
+        else if p == 3 { 0xFF00_FF00_FF00_FF00 }
+        else if p == 4 { 0xFFFF_0000_FFFF_0000 }
+        else { 0xFFFF_FFFF_0000_0000 }
+    } else {
+        if ((w >> (p - 6)) & 1) == 1 { 0xFFFF_FFFF_FFFF_FFFF } else { 0u64 }
+    }
+}
+
+fn popcount_small(x: u64) -> u64 {
+    let v: u64 = x
+    let c: u64 = 0
+    while v != 0 {
+        c += v & 1
+        v >>= 1
+    }
+    c
+}
+
+fn mask6_at_least(k: u64) -> u64 {
+    if k == 0 { MASK6_0 }
+    else if k == 1 { MASK6_1 }
+    else if k == 2 { MASK6_2 }
+    else if k == 3 { MASK6_3 }
+    else if k == 4 { MASK6_4 }
+    else if k == 5 { MASK6_5 }
+    else if k == 6 { MASK6_6 }
+    else { 0u64 }
+}
+
+/// The word a correct median network must leave on the middle wire: lane `c`
+/// is 1 iff at least n/2 + 1 of the input bits of case `c` are 1.
+fn median_expect(n: u64, w: u64) -> u64 {
+    let need: i64 = (n / 2 + 1).to_i64() - popcount_small(w).to_i64()
+    if need <= 0 { std.u64.MAX }
+    else if need > 6 { 0u64 }
+    else { mask6_at_least(need.to_u64()) }
+}
+
+/// Bubble sort as a creature: neighbouring steps, n * (n - 1) / 2 of them.
+pub fn bubble_network(n: u32) -> [u8; 160] {
+    let out: [u8; 160] = [0u8; 160]
+    let nv: u64 = n.to_u64()
+    let k: u64 = 0
+    let pass: u64 = 0
+    while pass + 1 < nv {
+        let i: u64 = 0
+        while i + 1 < nv - pass {
+            out[k] = ((i << 4) | (i + 1)).to_u8()
+            k += 1
+            i += 1
+        }
+        pass += 1
+    }
+    out
+}
+
+/// The proven minimum (sort) or proven median size for small n; 0 when unknown.
+pub fn target_for(problem: u32, n: u64) -> u64 {
+    if problem == 0 {
+        if n == 2 { 1 }
+        else if n == 3 { 3 }
+        else if n == 4 { 5 }
+        else if n == 5 { 9 }
+        else if n == 6 { 12 }
+        else if n == 7 { 16 }
+        else if n == 8 { 19 }
+        else if n == 9 { 25 }
+        else if n == 10 { 29 }
+        else if n == 11 { 35 }
+        else if n == 12 { 39 }
+        else if n == 13 { 45 }
+        else if n == 14 { 51 }
+        else if n == 15 { 56 }
+        else if n == 16 { 60 }
+        else { 0 }
+    } else {
+        if n == 3 { 3 }
+        else if n == 5 { 7 }
+        else if n == 7 { 13 }
+        else if n == 9 { 19 }
+        else { 0 }
+    }
+}
+
+/// Whether (problem, n) is a problem the engine runs.
+pub fn problem_ok(problem: u32, n: u32) -> bool {
+    if n < 2 || n > 16 { return false }
+    if problem == 0 { true }
+    else if problem == 1 { n >= 3 && n <= 9 && (n % 2) == 1 }
+    else { false }
+}
+
+/// Validate one step list without checking it: length, nibble order, bounds.
+pub fn steps_valid(n: u32, steps: [u8]) -> bool {
+    if steps.len() > MAX_STEPS { return false }
+    let nv: u64 = n.to_u64()
+    for k in 0..steps.len() {
+        let s: u64 = steps[k].to_u64()
+        let i: u64 = s >> 4
+        let j: u64 = s & 15
+        if i >= j || j >= nv { return false }
+    }
+    true
+}
+
+/// The zero-one check. Returns the first failing case (0..2^n-1) or ok.
+///
+/// 64 cases are tested at once: one bit per case in a u64. A step on (i, j)
+/// replaces the two words with (a AND b, a OR b). Sorted means no position
+/// holds 1 while the next holds 0. Stops at the first failing word.
+pub fn check(n: u32, problem: u32, steps: [u8]) -> Verdict {
+    if !problem_ok(problem, n) || !steps_valid(n, steps) {
+        return Verdict { ok: false, failing: INVALID }
+    }
+    let nv: u64 = n.to_u64()
+    let words: u64 = words_for(nv)
+    let w: u64 = 0
+    while w < words {
+        let layers: [u64; 16] = [0u64; 16]
+        let p0: u64 = 0
+        while p0 < nv {
+            layers[p0] = layer_word(p0, w)
+            p0 += 1
+        }
+        for k in 0..steps.len() {
+            let s: u64 = steps[k].to_u64()
+            let i: u64 = s >> 4
+            let j: u64 = s & 15
+            let a: u64 = layers[i]
+            let b: u64 = layers[j]
+            layers[i] = a & b
+            layers[j] = a | b
+        }
+        let fail: u64 = 0
+        if problem == 0 {
+            for p in 0..(nv - 1) {
+                fail |= layers[p] & (~layers[p + 1])
+            }
+        } else {
+            fail = layers[nv / 2] ^ median_expect(nv, w)
+        }
+        if nv < 6 { fail &= mask_lanes(nv) }
+        if fail != 0 {
+            let lane: u64 = 0
+            while (fail & (1u64 << lane)) == 0 { lane += 1 }
+            return Verdict { ok: false, failing: (w * 64 + lane).to_u32() }
+        }
+        w += 1
+    }
+    Verdict { ok: true, failing: 0u32 }
+}
+
+/// SplitMix64. The whole run depends only on the seed, problem, n and engine version.
+@overflow(wrap)
+fn next_rand(mut e: Engine) -> u64 {
+    e.rng += 0x9E37_79B9_7F4A_7C15
+    let z: u64 = e.rng
+    let z1: u64 = (z ^ (z >> 30)) * 0xBF58_476D_1CE4_E5B9
+    let z2: u64 = (z1 ^ (z1 >> 27)) * 0x94D0_49BB_1331_11EB
+    z2 ^ (z2 >> 31)
+}
+
+@overflow(wrap)
+fn random_step(mut e: Engine) -> u8 {
+    // uniform over all i < j < n pairs
+    let n: u64 = e.n
+    let pairs: u64 = n * (n - 1) / 2
+    let u0: u64 = next_rand(mut e) % pairs
+    let u: u64 = u0
+    let i: u64 = 0
+    while i + 1 < n {
+        let row: u64 = n - 1 - i
+        if u < row { return ((i << 4) | (i + 1 + u)).to_u8() }
+        u -= row
+        i += 1
+    }
+    ((n - 2) << 4 | (n - 1)).to_u8()
+}
+
+fn remove_at(mut a: [u8; 160], len: u64, idx: u64) -> u64 {
+    let k: u64 = idx
+    while k + 1 < len {
+        a[k] = a[k + 1]
+        k += 1
+    }
+    len - 1
+}
+
+fn insert_at(mut a: [u8; 160], len: u64, pos: u64, val: u8) {
+    let k: u64 = len
+    while k > pos {
+        a[k] = a[k - 1]
+        k -= 1
+    }
+    a[pos] = val
+}
+
+/// A fresh engine at the starting creature for this problem.
+pub fn init_engine(problem: u32, n: u32, seed: u64) -> Engine {
+    let b: [u8; 160] = bubble_network(n)
+    let nv: u64 = n.to_u64()
+    Engine {
+        problem: problem.to_u64(),
+        n: nv,
+        best_len: (nv * (nv - 1)) / 2,
+        target: target_for(problem, nv),
+        stopped: 0u64,
+        rng: seed,
+        tried: 0u64,
+        accepted: 0u64,
+        best: b,
+    }
+}
+
+fn write_event(mut events: [u8], idx: u64, tried: u64, len: u64, steps: [u8]) {
+    let off: u64 = idx * EVENT_BYTES
+    for b in 0..8 {
+        events[off + b] = ((tried >> (b * 8)) & 255).to_u8()
+    }
+    for b in 0..4 {
+        events[off + 8 + b] = ((len >> (b * 8)) & 255).to_u8()
+    }
+    for k in 0..len {
+        events[off + 16 + k] = steps[k]
+    }
+}
+
+/// One generation: copy the parent, 1 to 3 edits (30% remove, 30% replace,
+/// 30% move, 10% insert), reject if longer than the parent, check; a correct
+/// child becomes the parent (sideways moves included); a shorter one is recorded.
+///
+/// `evolve` runs `budget` generations and returns how many events it wrote.
+@overflow(wrap)
+pub fn evolve(mut e: Engine, budget: u64, mut events: [u8]) -> u64 {
+    let wrote: u64 = 0
+    let cap: u64 = events.len() / EVENT_BYTES
+    let done: u64 = 0
+    while done < budget && e.stopped == 0 {
+        done += 1
+        e.tried += 1
+        let child: [u8; 160] = e.best
+        let clen: u64 = e.best_len
+        let parent_len: u64 = e.best_len
+        let edits: u64 = 1 + next_rand(mut e) % 3
+        let k: u64 = 0
+        while k < edits {
+            let r: u64 = next_rand(mut e) % 100
+            if clen > 0 && r < 30 {
+                let idx: u64 = next_rand(mut e) % clen
+                clen = remove_at(mut child, clen, idx)
+            } else if clen > 0 && r < 60 {
+                let idx: u64 = next_rand(mut e) % clen
+                child[idx] = random_step(mut e)
+            } else if clen > 0 && r < 90 {
+                let idx: u64 = next_rand(mut e) % clen
+                let val: u8 = child[idx]
+                clen = remove_at(mut child, clen, idx)
+                if clen > 0 {
+                    let pos: u64 = next_rand(mut e) % (clen + 1)
+                    insert_at(mut child, clen, pos, val)
+                    clen += 1
+                } else {
+                    insert_at(mut child, 0u64, 0u64, val)
+                    clen = 1
+                }
+            } else if clen < MAX_STEPS {
+                let pos: u64 = next_rand(mut e) % (clen + 1)
+                let val: u8 = random_step(mut e)
+                insert_at(mut child, clen, pos, val)
+                clen += 1
+            }
+            k += 1
+        }
+        if clen <= parent_len {
+            let v: Verdict = check(e.n.to_u32(), e.problem.to_u32(), child[..clen])
+            if v.ok {
+                e.best = child
+                e.best_len = clen
+                e.accepted += 1
+                if clen < parent_len {
+                    if wrote < cap {
+                        write_event(mut events, wrote, e.tried, clen, child[..clen])
+                        wrote += 1
+                    }
+                }
+            }
+        }
+        if e.target > 0 && e.best_len <= e.target {
+            e.stopped = 1
+        }
+    }
+    wrote
+}
+
+/// Copy the current creature into `out`; returns its length.
+pub fn copy_best(e: Engine, mut out: [u8]) -> u32 {
+    let len: u64 = e.best_len
+    let n: u64 = if len < out.len() { len } else { out.len() }
+    for k in 0..n {
+        out[k] = e.best[k]
+    }
+    n.to_u32()
+}
+
+/// JS-facing verdict: 0 when valid, failing case + 1 when not, 0xFFFFFFFF when
+/// the creature itself is malformed.
+pub fn verdict_code(v: Verdict) -> u32 {
+    if v.ok { 0u32 }
+    else if v.failing == INVALID { 0xFFFF_FFFF }
+    else { v.failing + 1 }
+}
