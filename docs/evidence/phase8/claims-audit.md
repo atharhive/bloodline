@@ -46,3 +46,13 @@ Verbatim result: `Overall: PASS`. Verified README.md:109-110 against
 against `phase5/fps.txt` (39) and `docs/LOG.md:153` (41); the how-it-works
 paragraph at `web/index.html:105`; and the remaining README table rows,
 including the seed tables in `docs/evidence/phase2`.
+
+## Three pass-1 leftovers, closed in PR #16
+
+Re-reading the full pass-1 report after pass 4 showed three items that the
+later passes had not re-flagged: README still called the zero-one check "a real
+proof for every input"; the share text in web/app.js said "best anyone has
+found for 16 values" instead of "best published result"; and the SCIENCE.md
+table gave the best depth for n=16 as 10 while its cited row lists a depth-9
+network at 61 steps (depth 10 belongs to the size-optimal 60-step network).
+All three are changed; nothing numeric was altered.
