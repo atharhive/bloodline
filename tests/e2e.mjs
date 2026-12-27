@@ -107,6 +107,7 @@ await page.screenshot({ path: EV + '/phase5/live-rerun.png' });
 
 // back to the opening champion for the rest of the checks
 await page.evaluate(() => window.__bl.chooseProblem('sort10', { seed: 1 }));
+await page.waitForFunction(() => window.__bloodline.mode === 'live', null, { timeout: 10000 });
 await waitMode(page, ['settled'], 30000);
 s = await state(page);
 
@@ -192,7 +193,9 @@ ok(s.valid && (s.ribs === 30), 'a 30-rib superset is valid and kept');
 
 // ── 6. share: link, image, clip ──────────────────────────────────────────────
 await page.evaluate(() => window.__bl.chooseProblem('sort10', { seed: 1 }));
+await page.waitForFunction(() => window.__bloodline.mode === 'live', null, { timeout: 10000 });
 await waitMode(page, ['settled'], 30000);
+await page.waitForFunction(() => window.__bloodline.ribs === 29, null, { timeout: 5000 });
 await page.click('#share');
 await page.waitForSelector('#share-pop:not([hidden])');
 const link = await page.inputValue('#share-link');

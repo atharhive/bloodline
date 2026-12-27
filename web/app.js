@@ -275,7 +275,7 @@ function updateMeta() {
 function engineLineText() {
   const kb = S.wasmBytes ? (S.wasmBytes / 1024).toFixed(1) : "…";
   const rate = S.live ? S.mps : (S.runMps || 0);
-  const mps = rate > 0 ? `${(rate / 1e6).toFixed(2)}M mutants/s${S.live ? "" : " (run)"}` : "engine idle";
+  const mps = rate > 0 ? `${(rate / 1e6).toFixed(2)}M\u00a0mutants/s${S.live ? "" : " (run)"}` : "engine idle";
   let s = `engine Blood 0.0.25 · ${kb} KB wasm · ${mps}`;
   if (S.slowed > 1 && (S.mode === "opening" || S.slowed)) s += ` · playback slowed ${Math.round(S.slowed)}× · real run ${fmtMs(S.runMs)}`;
   return s;
@@ -431,7 +431,9 @@ function onProgress(m) {
 
 function onDone(m, capped) {
   S.finalTried = m.tried;
-  S.accepted = m.accepted; S.runMs = m.elapsedMs; S.runMps = m.mps; S.runAccepted = m.accepted;
+  S.accepted = m.accepted; S.runMs = m.elapsedMs;
+  S.runMps = m.elapsedMs > 0 ? Math.round(m.tried * 1000 / m.elapsedMs) : m.mps;
+  S.runAccepted = m.accepted;
   if (S.mode === "live") S.tried = m.tried;
   if (S.mode === "live") S.mps = m.mps; else S.mps = 0;
   for (const ev of m.events) {
@@ -566,7 +568,7 @@ async function breakIt() {
   if (S.mode === "broken" && breakState) { restoreRib(); return; }
   if (!S.steps || S.steps.length < 2) return;
   const n = S.steps.length;
-  const order = Array.from({ length: n }, (_, i) => i).filter((k) => k % 2 === 0).concat(Array.from({ length: n }, (_, i) => i).filter((k) => k % 2 === 1));
+  const order = Array.from({ length: n }, (_, i) => i).filter((k) => k % 2 === 0).concat(Array.from({ length: n }, (_, i) => i).filter((k) => k % 2 === 1)).slice(0, 24);
   for (const k of order) {
     const cand = removeAt(S.steps, k);
     let code;
@@ -730,7 +732,15 @@ function nearestRib(x, y) {
   return bd <= 15 ? best : null;
 }
 canvas.addEventListener("pointerdown", (e) => {
-  if (S.mode !== "editing") return;
+  if (S.mode !== "editing") {
+    // playing with the input: tap the creature to scramble the beads again
+    if (S.steps && ["settled", "loaded", "live", "stalled", "broken"].includes(S.mode)) {
+      S.beads = scrambledInput(S.n, Math.floor(Math.random() * 999983) + 1);
+      S.scrambled = (S.scrambled || 0) + 1;
+      toast("Input scrambled. The network sorts this input too.");
+    }
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   const x = e.clientX, y = e.clientY;
   const p = nearestThread(x, y);
@@ -1040,12 +1050,12 @@ function loop(now) {
   }
 
   // ghost: a real failed mutant (current creature minus one rib that fails the check)
-  if (!REDUCED && !S.ghost && S.steps && S.valid && S.steps.length > S.target && S.steps.length > 2 && (S.mode === "settled" || S.mode === "live") && now - (loop._ghostAt || 0) > 2300) {
+  if (!REDUCED && !S.ghost && S.steps && S.valid && S.steps.length > 2 && (S.mode === "settled" || S.mode === "live") && now - (loop._ghostAt || 0) > 2300) {
     loop._ghostAt = now;
     const k = Math.floor(Math.random() * S.steps.length);
     const cand = removeAt(S.steps, k);
     client.call("check", { n: S.n, problem: S.problem, steps: cand }).then((r) => {
-      if (r.code !== 0 && !S.ghost) S.ghost = { steps: cand, t0: performance.now(), dur: 1000 };
+      if (r.code !== 0 && !S.ghost) { S.ghost = { steps: cand, t0: performance.now(), dur: 1000 }; S.ghostCount = (S.ghostCount || 0) + 1; }
     }).catch(() => {});
   }
 
