@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloodline preview card</title>
+<style>
+  @font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif-latin.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/ibm-plex-mono-400-latin.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("fonts/ibm-plex-mono-500-latin.woff2") format("woff2"); font-display: block; }
+  html, body { margin: 0; background: #0E0A0B; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1200" height="630"></canvas>
+<script type="module">
+import { drawCreature, BONE, RED } from './creature.js';
+import { b64urlDecode } from './engine.js';
+
+const CHAMPION = b64urlDecode('E0UIOSU0ZxJ4BlkDZyRXSCZGAROJNXhFEiM0Z1Y');
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+const W = 1200, H = 630;
+const SERIF = '"Instrument Serif", Georgia, serif';
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+function draw() {
+  drawCreature(ctx, W, H, 'plate', 10, CHAMPION, {
+    t: 2.4, beadT: 3.1, beads: [7, 1, 9, 3, 0, 8, 4, 6, 2, 5], showBeads: true, showNumbers: true,
+    centerY: 0.44, beadRadius: 11,
+  });
+  ctx.fillStyle = BONE; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `400 54px ${SERIF}`;
+  ctx.fillText('Bloodline', 50, 78);
+  ctx.font = `12px ${MONO}`; ctx.fillStyle = RED;
+  ctx.fillText('WRITTEN IN BLOOD', 52, 102);
+  ctx.fillStyle = BONE; ctx.textAlign = 'center';
+  ctx.font = `400 150px ${SERIF}`;
+  ctx.fillText('45 \u2192 29', W * 0.5, H * 0.82);
+  ctx.font = `12px ${MONO}`; ctx.fillStyle = 'rgba(242,232,220,0.62)';
+  ctx.fillText('10 values sorted with 29 compare-and-swap steps, the proven minimum. Every 0/1 case checked.', W * 0.5, H * 0.9);
+  window.OG_READY = true;
+  document.title = 'OG READY';
+}
+Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(draw);
+</script>
+</body>
+</html>
