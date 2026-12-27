@@ -9,3 +9,7 @@ installed Blood 0.0.25 and Clang, ran `blood test` 14/14, `blood check`,
 `blood lint`, rebuilt the wasm and byte-compared it, ran every node check
 including the 10,000-link fuzz and the problem/hall-of-fame verifiers, then both
 Chromium passes (`e2e` and the extras pass) against a local static server.
+
+Later green runs on main after content-only follow-ups: 52135857939 (PR #15
+merge), 52136431364 (PR #17 merge) and 52137101246 (PR #18 merge), each
+success, with the matching pull_request runs success as well.

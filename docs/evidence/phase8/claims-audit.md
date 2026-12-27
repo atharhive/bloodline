@@ -56,3 +56,15 @@ found for 16 values" instead of "best published result"; and the SCIENCE.md
 table gave the best depth for n=16 as 10 while its cited row lists a depth-9
 network at 61 steps (depth 10 belongs to the size-optimal 60-step network).
 All three are changed; nothing numeric was altered.
+
+## Second-pass leftovers, closed in PRs #16 and #18
+
+The second pass also listed non-blocker items; all were handled: the "Copy post
+text" button now writes copy for the selected problem instead of the sort 10
+pitch; SCIENCE.md section 2 has an engine target table (sort 2..16, median
+3..9) with proof status and cites Harder 2020 (arXiv:2012.04400) for sort 11/12;
+problems/README.md matches the verifier's accepted proof list; LOG.md and
+phase2/build.txt mark the 59,522-byte wasm as superseded and name the shipped
+60,389-byte `5a314a66` build; fps lines in LOG.md and DESIGN.md say 39 in the
+recorded run and 41 in the earlier run, matching fps.txt; README's opening
+wording and "command that produced it" phrasing were softened.
