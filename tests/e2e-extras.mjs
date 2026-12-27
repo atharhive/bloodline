@@ -55,7 +55,8 @@ const watch = (page) => {
   ok(s.valid && s.target === 60 && /Stopped at/.test(await page.textContent('#line')), `Stop settles at ${s.ribs} ribs, valid: ${s.valid}`);
   // median 9
   await page.click('[data-problem="median9"]');
-  await page.waitForFunction(() => window.__bloodline.mode === 'settled' || window.__bloodline.mode === 'stalled', null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__bloodline && window.__bloodline.n === 9 && ['settled', 'stalled'].includes(window.__bloodline.mode), null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__bloodline.ribs === 19, null, { timeout: 5000 }).catch(() => {});
   s = await state(page);
   ok(s.n === 9 && s.ribs === 19 && s.target === 19 && s.valid, `median 9 reaches the proven 19 (${s.ribs}/${s.target})`);
   ok(/512 of 512 cases median correct/.test(await page.textContent('#cases')), 'median counter reads 512 of 512 cases median correct');
@@ -157,7 +158,7 @@ const watch = (page) => {
   await page.waitForTimeout(400);
   const rib = await page.evaluate(() => window.__blRibPoint(0));
   await page.mouse.click(rib.x, rib.y);
-  await page.waitForFunction((n) => window.__bloodline.ribs === n, before + 1, { timeout: 4000 }).catch(() => {});
+  await page.waitForFunction((n) => window.__bloodline.ribs === n, before, { timeout: 4000 }).catch(() => {});
   s = await state(page);
   ok(s.ribs === before, `tapping a rib removes it (back to ${s.ribs})`);
   await page.screenshot({ path: EV + '/phase6/editor-drag.png' });
