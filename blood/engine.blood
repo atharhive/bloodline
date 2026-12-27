@@ -354,6 +354,16 @@ pub fn evolve(mut e: Engine, budget: u64, mut events: [u8]) -> u64 {
     wrote
 }
 
+/// A fresh engine whose current creature is the given (already checked) steps.
+pub fn with_creature(problem: u32, n: u32, seed: u64, steps: [u8]) -> Engine {
+    let e = init_engine(problem, n, seed)
+    let len: u64 = steps.len()
+    for k in 0..len { e.best[k] = steps[k] }
+    e.best_len = len
+    if e.target > 0 && len <= e.target { e.stopped = 1 } else { e.stopped = 0 }
+    e
+}
+
 /// Copy the current creature into `out`; returns its length.
 pub fn copy_best(e: Engine, mut out: [u8]) -> u32 {
     let len: u64 = e.best_len
