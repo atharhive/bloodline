@@ -37,6 +37,19 @@ pub fn step(addr: u32, budget: u32, mut events: [u8]) -> u32 {
     }
 }
 
+/// Loads a creature from a (validated) share link. Returns its length when the
+/// creature passes the exhaustive check, else 0.
+@export("bl_set")
+pub fn set_creature(addr: u32, problem: u32, n: u32, seed: u64, steps: [u8]) -> u32 {
+    if !bloodline.engine.problem_ok(problem, n) { return 0u32 }
+    if !bloodline.engine.check(n, problem, steps).ok { return 0u32 }
+    let e = bloodline.engine.with_creature(problem, n, seed, steps)
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).write_at(0, move e)
+    }
+    steps.len.to_u32()
+}
+
 /// Copies the current creature into `out`; returns its length.
 @export("bl_best")
 pub fn best(addr: u32, mut out: [u8]) -> u32 {
@@ -50,6 +63,13 @@ pub fn best(addr: u32, mut out: [u8]) -> u32 {
 pub fn best_len(addr: u32) -> u32 {
     provide { std.Unsafe } {
         std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).best_len.to_u32()
+    }
+}
+
+@export("bl_target")
+pub fn target(addr: u32) -> u32 {
+    provide { std.Unsafe } {
+        std.ffi.MutPtr.from_raw<bloodline.engine.Engine>(addr.to_u64()).read_at(0).target.to_u32()
     }
 }
 

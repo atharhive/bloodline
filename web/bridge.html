@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodline bridge test</title>
+<style>
+  body { background: #0E0A0B; color: #F2E8DC; font: 15px/1.5 ui-monospace, monospace; padding: 1.5rem; }
+  pre { white-space: pre-wrap; }
+  button { font: inherit; padding: .4rem .8rem; margin: .4rem .4rem 0 0; background: #E5263A; color: #fff; border: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Phase 3 bridge</h1>
+<p>Plain page, no styling beyond red on black. The same worker the show uses is driven here and every number is printed. Nothing on this page is checked out from the CLI.</p>
+<pre id="out">starting...</pre>
+<button id="restart" hidden>Restart worker</button>
+<script type="module">
+import { b64urlEncode } from './engine.js';
+
+const out = document.getElementById('out');
+const lines = [];
+const say = (s) => { lines.push(s); out.textContent = lines.join('\n'); };
+let worker = null;
+let pending = new Map();
+let nextId = 1;
+let waiters = {};
+
+function makeWorker() {
+  worker = new Worker('worker.js', { type: 'module' });
+  worker.onmessage = (ev) => {
+    const m = ev.data;
+    if (m.id && pending.has(m.id)) {
+      const { resolve, reject } = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.type === 'error') reject(new Error(m.message)); else resolve(m);
+      return;
+    }
+    if (m.type === 'error') say('worker error: ' + m.message);
+    const w = waiters[m.type];
+    if (w) { const resolve = w; delete waiters[m.type]; resolve(m); }
+    if (m.type === 'progress') {
+      window.BRIDGE.progress = m;
+      window.BRIDGE.lastMps = m.mps;
+    }
+  };
+  worker.onerror = (e) => {
+    say('worker died: ' + (e.message || 'unknown') + ' (restart offered)');
+    document.getElementById('restart').hidden = false;
+    window.BRIDGE.error = String(e.message || 'worker error');
+  };
+}
+
+function waitFor(type) { return new Promise((resolve) => { waiters[type] = resolve; }); }
+
+function call(cmd, payload) {
+  return new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ cmd, id, ...payload });
+  });
+}
+
+function freshWorker() {
+  if (worker) worker.terminate();
+  pending = new Map(); waiters = {}; nextId = 1;
+  makeWorker();
+}
+
+async function bridge() {
+  window.BRIDGE = { state: 'running', failed: [] };
+  const fail = (msg) => { window.BRIDGE.failed.push(msg); say('FAIL: ' + msg); document.title = 'BRIDGE FAILED'; };
+  freshWorker();
+  const expected = new URLSearchParams(location.search).get('expected') || '';
+  const t0 = performance.now();
+  let resetPromise = waitFor('reset');
+  worker.postMessage({ cmd: 'init', problem: 0, n: 10, seed: 1 });
+  const reset = await resetPromise;
+  window.BRIDGE.reset = reset;
+  say(`engine: Blood ${reset.blood}, wasm ${reset.wasmBytes} bytes, state ${reset.stateBytes} bytes, abi ${reset.abi}, target ${reset.target}, start ${reset.len}`);
+  const done = await waitFor('done');
+  const elapsed = performance.now() - t0;
+  window.BRIDGE.done = done;
+  say(`sort 10 seed 1: ${reset.len} -> ${done.bestLen} in ${done.tried} mutants (${done.accepted} accepted), ${Math.round(elapsed)} ms wall, ${done.mps} mutants/s, mem ${done.mem} bytes`);
+  const best = await call('best', {});
+  window.BRIDGE.steps = best.text;
+  say('champion steps: ' + best.text);
+  if (expected && best.text !== expected) fail(`browser ${best.text} != CLI ${expected}`);
+  else if (expected) say('champion equals the CLI creature for the same seed');
+  if (done.bestLen !== 29) fail('sort 10 did not reach 29');
+  if (done.tried > 5000000) fail('more than 5M mutants');
+
+  // check the champion, a damaged copy, garbage, and a fake 60-step creature
+  let id = nextId++;
+  const v1 = await call('check', { n: 10, problem: 0, steps: best.steps });
+  say('check champion code: ' + v1.code + ' (0 = valid)');
+  if (v1.code !== 0) fail('champion rejected');
+  const damaged = best.steps.slice(16, -1);
+  const v2 = await call('check', { n: 10, problem: 0, steps: damaged });
+  say('check damaged champion code: ' + v2.code + ' (failing case ' + (v2.code - 1) + ')');
+  if (v2.code === 0) fail('damaged champion accepted');
+  const fake = new Uint8Array(60).fill(0x01);
+  const v3 = await call('check', { n: 10, problem: 0, steps: fake });
+  say('check fake 60-step creature code: ' + v3.code);
+  if (v3.code === 0) fail('fake 60-step creature accepted');
+  const garbage = new Uint8Array([0x11, 0x01, 0xaa, 0x99]);
+  const v4 = await call('check', { n: 10, problem: 0, steps: garbage });
+  say('check malformed steps code: ' + v4.code + ' (4294967295 expected)');
+  if (v4.code !== 0xffffffff) fail('malformed steps not refused');
+
+  const pr = await call('print', { n: 10, problem: 0, steps: best.steps });
+  say('printed source bytes: ' + pr.src.length + ', has sort10 fn: ' + pr.src.includes('pub fn sort10'));
+  if (!pr.src.includes('pub fn sort10')) fail('print failed');
+
+  // a second run: sort 8 seed 9 should reach 19 quickly
+  let reset8 = waitFor('reset');
+  worker.postMessage({ cmd: 'init', problem: 0, n: 8, seed: 9 });
+  await reset8;
+  const done8 = await waitFor('done');
+  say(`sort 8 seed 9: -> ${done8.bestLen} in ${done8.tried} mutants, ${done8.mps} mutants/s, mem ${done8.mem}`);
+  if (done8.bestLen !== 19) fail('sort 8 did not reach 19');
+
+  window.BRIDGE.state = window.BRIDGE.failed.length ? 'failed' : 'ok';
+  say(window.BRIDGE.state === 'ok' ? 'BRIDGE OK' : 'BRIDGE FAILED');
+  document.title = window.BRIDGE.state === 'ok' ? 'BRIDGE OK' : 'BRIDGE FAILED';
+  window.BRIDGE.ready = true;
+}
+
+window.killWorker = () => { worker.terminate(); };
+document.getElementById('restart').onclick = () => { document.getElementById('restart').hidden = true; freshWorker(); bridge(); };
+bridge();
+
+// helpers the harness calls
+window.measureMps = async (problem, n, seed, ms) => {
+  freshWorker();
+  const rp = waitFor('reset');
+  worker.postMessage({ cmd: 'init', problem, n, seed });
+  const reset = await rp;
+  const t0 = performance.now();
+  await new Promise((res) => setTimeout(res, ms));
+  const st = await call('stats', {});
+  const dt = performance.now() - t0;
+  return { reset, tried: st.tried, mps: Math.round(st.tried * 1000 / dt), mem: st.mem, bestLen: st.bestLen };
+};
+window.runUntilDone = async (problem, n, seed, capMs) => {
+  freshWorker();
+  const rp = waitFor('reset');
+  worker.postMessage({ cmd: 'init', problem, n, seed });
+  const reset = await rp;
+  const t0 = performance.now();
+  let done = null;
+  const stop = new Promise((res) => {
+    const iv = setInterval(() => {
+      if (document.title === 'BRIDGE OK' || document.title === 'BRIDGE FAILED') { clearInterval(iv); res(null); }
+    }, 50);
+    waiters.done = (m) => { clearInterval(iv); res(m); };
+  });
+  const timer = setTimeout(() => { worker.postMessage({ cmd: 'stop' }); }, capMs);
+  done = await stop;
+  clearTimeout(timer);
+  return { reset, done, ms: Math.round(performance.now() - t0) };
+};
+</script>
+</body>
+</html>

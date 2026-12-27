@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bloodline soak</title></head>
+<body style="background:#0E0A0B;color:#F2E8DC;font:14px ui-monospace,monospace">
+<pre id="out">soak starting...</pre>
+<script type="module">
+const out = document.getElementById('out');
+window.SOAK = { running: true, samples: [] };
+const w = new Worker('worker.js', { type: 'module' });
+let start = performance.now();
+w.onmessage = (ev) => {
+  const m = ev.data;
+  if (m.type === 'reset') { window.SOAK.reset = m; window.SOAK.ready = true; }
+  if (m.type === 'progress') {
+    const t = Math.round((performance.now() - start) / 1000);
+    const s = window.SOAK.samples;
+    if (!s.length || t - s[s.length - 1].t >= 5) {
+      s.push({ t, mem: m.mem, tried: m.tried, mps: m.mps, bestLen: m.bestLen });
+      out.textContent = 'soak ' + t + 's mem=' + m.mem + ' tried=' + m.tried + ' best=' + m.bestLen + ' mps=' + m.mps;
+    }
+  }
+  if (m.type === 'error') { window.SOAK.error = m.message; }
+};
+w.postMessage({ cmd: 'init', problem: 0, n: 16, seed: 4 });
+</script>
+</body>
+</html>
