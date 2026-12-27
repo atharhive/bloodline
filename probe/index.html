@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodline phase 0 probe</title>
+<style>
+  body { background: #0E0A0B; color: #F2E8DC; font: 15px/1.5 ui-monospace, monospace; padding: 2rem; }
+  b { color: #E5263A; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Phase 0 probe</h1>
+<p>A tiny Blood module built for <code>wasm32-unknown-unknown</code>, called from this page. Nothing here proves the product; it proves the toolchain.</p>
+<pre id="out">loading...</pre>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  const lines = [];
+  try {
+    const res = await fetch('./probe.wasm');
+    if (!res.ok) throw new Error('fetch failed: ' + res.status);
+    const bytes = await res.arrayBuffer();
+    const mod = new WebAssembly.Module(bytes);
+    const imports = WebAssembly.Module.imports(mod).map(i => i.module + '.' + i.name);
+    const exports = WebAssembly.Module.exports(mod).map(e => e.name + ':' + e.kind);
+    lines.push('wasm bytes: ' + bytes.byteLength);
+    lines.push('imports: ' + (imports.length ? imports.join(', ') : '(none)'));
+    lines.push('exports: ' + exports.join(', '));
+    const inst = await WebAssembly.instantiate(mod, {});
+    const e = inst.exports;
+    if (e.__wasm_call_ctors) e.__wasm_call_ctors();
+    const sum = e.pr_add(2.5, 4.0);
+    lines.push('pr_add(2.5, 4.0) = ' + sum);
+    const ptr = e.blood_alloc(8, 1) >>> 0;
+    const n = e.pr_fill(ptr, 8);
+    const filled = Array.from(new Uint8Array(e.memory.buffer, ptr, 8));
+    lines.push('pr_fill -> ' + n + ' bytes: ' + filled.join(','));
+    const ok = sum === 6.5 && filled.every((v, i) => v === (i * 3 + 1) & 255);
+    lines.push(ok ? 'PROBE OK' : 'PROBE FAILED');
+    document.title = ok ? 'PROBE OK' : 'PROBE FAILED';
+  } catch (err) {
+    lines.push('PROBE ERROR: ' + err.message);
+    document.title = 'PROBE ERROR';
+  }
+  out.textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>

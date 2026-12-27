@@ -1,0 +1,9 @@
+2026-12-27, page loaded at http://localhost:8100/index.html in the harness Chromium build.
+document.title: PROBE OK
+page text:
+wasm bytes: 3493
+imports: (none)
+exports: memory:memory, __wasm_call_ctors:function, blood_alloc:function, blood_free:function, __blood_last_trap_ptr:function, pr_add:function, pr_fill:function, pr_root:function
+pr_add(2.5, 4.0) = 6.5
+pr_fill -> 8 bytes: 1,4,7,10,13,16,19,22
+PROBE OK

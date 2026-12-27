@@ -26,3 +26,22 @@ working step. Evidence files live in `docs/evidence/`.
   read first). Output: `Installed blood 0.0.25 to
   /home/ubuntu/.blood/toolchains/v0.0.25`; `blood 0.0.25 (store vintage
   #e480e909)`.
+
+### Phase 0 gate
+
+- Built `probe/probe.blood` (exports `pr_add`, `pr_fill`, anchor `pr_root`) for
+  `wasm32-unknown-unknown` with `blood build probe.hello.root --target
+  wasm32-unknown-unknown --emit cdylib -o probe.wasm`. `blood test` in `probe/`
+  passes 1/1. Output in `docs/evidence/phase0/toolchain.txt`.
+- The module is 3,493 bytes, has zero imports, and exports `memory`,
+  `__wasm_call_ctors`, `blood_alloc`, `blood_free`,
+  `__blood_last_trap_ptr` and the three `pr_*` functions.
+- Called from a web page (`probe/index.html`): `pr_add(2.5, 4.0) = 6.5`,
+  `pr_fill` wrote `1,4,7,10,13,16,19,22`, page title `PROBE OK`. Recorded in
+  `docs/evidence/phase0/browser.txt`.
+- Surprise: `--export-memory` is not a `blood build` flag in 0.0.25 and a
+  wasm-only `ld_flag` breaks native tests; the cdylib target already exports
+  `memory`, so no flag is needed. `sfi`: probe needs no ffi `ld_flags` at all.
+- Still uncertain: Firefox and Safari were not exercised yet (only the harness
+  Chromium is installed here). Phase 3 retests the real engine in whatever
+  browsers this machine can run, and the limit is recorded there.
