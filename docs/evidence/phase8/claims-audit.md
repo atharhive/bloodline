@@ -67,4 +67,6 @@ problems/README.md matches the verifier's accepted proof list; LOG.md and
 phase2/build.txt mark the 59,522-byte wasm as superseded and name the shipped
 60,389-byte `5a314a66` build; fps lines in LOG.md and DESIGN.md say 39 in the
 recorded run and 41 in the earlier run, matching fps.txt; README's opening
-wording and "command that produced it" phrasing were softened.
+wording and "command that produced it" phrasing were softened, and the same
+phrase on the page (web/index.html:105) was softened to "recorded in" in
+PR #20.
