@@ -1,0 +1,17 @@
+{
+  "id": "sort16",
+  "title": "Sort 16",
+  "kind": "sort",
+  "n": 16,
+  "start": "bubble",
+  "score": "steps",
+  "reference": {
+    "size": 60,
+    "proven": false,
+    "source": "https://bertdobbelaere.github.io/sorting_networks.html"
+  },
+  "tests": {
+    "valid": "ARIjNEVWZ3iJmqu8zd7vARIjNEVWZ3iJmqu8zd4BEiM0RVZneImaq7zNARIjNEVWZ3iJmqu8ARIjNEVWZ3iJmqsBEiM0RVZneImaARIjNEVWZ3iJARIjNEVWZ3gBEiM0RVZnARIjNEVWARIjNEUBEiM0ARIjARIB",
+    "broken": "ARIjNEVWZ3iJmqu8zd7vARIjNEVWZ3iJmqu8zd4BEiM0RVZneImaq7zNARIjNEVWZ3iJmqu8ARIjNEVWZ3iJmqsBEiM0RVZneImaARIjNEVWZ3iJARIjNEVWZ3gBEiM0RVZnARIjNEVWARIjNEUBEiM0ARIjARI"
+  }
+}

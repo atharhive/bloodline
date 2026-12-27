@@ -1,0 +1,17 @@
+{
+  "id": "median9",
+  "title": "Median of 9",
+  "kind": "median",
+  "n": 9,
+  "start": "bubble",
+  "score": "steps",
+  "reference": {
+    "size": 19,
+    "proven": true,
+    "source": "https://bertdobbelaere.github.io/median_networks.html"
+  },
+  "tests": {
+    "valid": "Fkc4NGgUE3gCJSM2BEYDN1dFNA",
+    "broken": "Fkc4NGgUE3gCJSM2BEYDN1dF"
+  }
+}

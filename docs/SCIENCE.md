@@ -32,6 +32,7 @@ Source A: Bert Dobbelaere, "List of sorting networks", small list (n <= 32):
 
 | n | best size (CEs) | best depth | what the page says | source |
 |---|---|---|---|---|
+| 6 | 12 | 5 | optimal, from [TAOCPv3] | list row "6 (12, 5)" |
 | 8 | 19 | 6 | optimal size proven in [CCFS16] | list row "8 (19, 6)" |
 | 10 | 29 | 7 | optimal size proven in [CCFS16] | list row "10 (29, 8) (31, 7)" |
 | 16 | 60 | 10 | best known; size bounds 55...60 | row "16 (60, 10) (61, 9) 55...60" |
@@ -58,6 +59,7 @@ Bubble sort on n values uses `n(n-1)/2` adjacent compare-and-swaps:
 
 | n | bubble steps | proven minimum | ratio |
 |---|---|---|---|
+| 6 | 15 | 12 | 1.25x |
 | 8 | 28 | 19 | 1.47x |
 | 10 | 45 | 29 | 1.55x |
 | 16 | 120 | 60 (best known) | 2.0x |
