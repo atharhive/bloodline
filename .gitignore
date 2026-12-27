@@ -1,0 +1,20 @@
+# Blood
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+
+# Build outputs
+dist/
+build/
+out/
+node_modules/
+*.log
+
+# Local
+.DS_Store
+.env
