@@ -1,7 +1,7 @@
 name: pages
+# Manual on purpose: the owner says go before anything is published. Enable
+# Settings -> Pages -> Source: GitHub Actions once, then run this workflow.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
