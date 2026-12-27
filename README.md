@@ -14,8 +14,8 @@ steps is a better creature. Bubble sort for 10 values is 45 steps, drawn as 45
 ribs. Evolution mutates the step list, checks every mutant against all 1,024
 binary inputs (the zero-one principle turns that check into a check of every possible input),
 and keeps anything correct that is no longer than its parent. It reaches the
-proven 29-step minimum for 10 values in front of you, played back over about 20
-seconds because the real run takes about 1 second.
+proven 29-step minimum for 10 values in front of you, played back slowly
+across a 25-second opening because the real run takes about a second.
 
 - `Sort 10`: the opening show. 45 ribs become 29, the proven minimum.
 - `Sort 16`: the open challenge. The best anyone has published is 60; 59 would
@@ -122,9 +122,9 @@ Measured on the pinned compiler and the 2-core build machine:
 
 Every number the page shows about the problem has a source in
 [docs/SCIENCE.md](docs/SCIENCE.md). Measured numbers about the engine, the
-browser and the file sizes are not scientific claims; each is recorded with the
-command that produced it in [docs/LOG.md](docs/LOG.md) and raw outputs or
-screenshots in `docs/evidence/`.
+browser and the file sizes are not scientific claims; each is recorded in
+[docs/LOG.md](docs/LOG.md) and `docs/evidence/`, with the command that produced
+it where one is noted and raw outputs or screenshots otherwise.
 
 ## Hosting
 
